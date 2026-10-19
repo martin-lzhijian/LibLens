@@ -1,0 +1,101 @@
+schema_version = 1
+
+[library]
+slug = "airflow"
+package_name = "apache-airflow"
+name = "Apache Airflow"
+description = "Develop, schedule, and monitor batch-oriented workflows as Python code."
+category = "Workflow orchestration"
+capability_tags = ["workflows", "dags", "tasks", "scheduling", "dependencies"]
+version = "3.3.2"
+official_url = "https://airflow.apache.org/docs/apache-airflow/3.3.2/"
+license_name = "Apache-2.0"
+license_url = "https://airflow.apache.org/docs/apache-airflow/3.3.2/license.html"
+license_evidence = "The release documentation license page contains Apache License, Version 2.0, January 2004. Verified 2026-10-19."
+attribution = "Apache Airflow documentation. Copyright The Apache Software Foundation. Apache Airflow is a trademark of The Apache Software Foundation."
+
+[profile]
+name = "airflow-sphinx-v1"
+article_selector = 'div.body[role="main"]'
+remove_selectors = ["script", "style", "noscript", "nav", ".search-modal", ".pager", ".headerlink", ".viewcode-link", ".copybtn"]
+resource_origins = ["https://airflow.apache.org"]
+resource_path_prefixes = ["/docs/apache-airflow/3.3.2/_static/", "/docs/apache-airflow/3.3.2/_images/", "/docs/apache-airflow/3.3.2/_sphinx_design_static/", "/docs/apache-airflow/3.3.2/_", "/images/", "/css/", "/js/"]
+readiness_timeout_ms = 20000
+
+[capture]
+user_agent = "LibLens/0.1 (Airflow documentation research; bounded manifest capture)"
+locale = "en-US"
+timezone = "UTC"
+viewport_width = 1440
+viewport_height = 1000
+navigation_timeout_ms = 30000
+max_attempts = 3
+request_interval_seconds = 0.2
+max_retry_after_seconds = 30
+
+[transform]
+version = "airflow-v1"
+target_words = 350
+
+[[pages]]
+key = "overview"
+path = "index.html"
+purpose = "Overview and supported workflow capabilities"
+expected_markers = ["What is Airflow", "workflows"]
+expect_code = true
+
+[[pages]]
+key = "quick-start"
+path = "start.html"
+purpose = "Getting started and installation examples"
+expected_markers = ["Quick Start", "airflow"]
+expect_code = true
+
+[[pages]]
+key = "first-workflow"
+path = "tutorial/fundamentals.html"
+purpose = "First DAG and dependency examples"
+expected_markers = ["Building Your First Workflow", "DAG"]
+expect_code = true
+
+[[pages]]
+key = "architecture"
+path = "core-concepts/overview.html"
+purpose = "Components and workflow execution architecture"
+expected_markers = ["Architecture Overview", "scheduler"]
+expect_code = true
+
+[[pages]]
+key = "dags"
+path = "core-concepts/dags.html"
+purpose = "DAG definition, control flow, and task dependencies"
+expected_markers = ["Dags", "Task Dependencies"]
+expect_code = true
+
+[[pages]]
+key = "tasks"
+path = "core-concepts/tasks.html"
+purpose = "Tasks, relationships, states, and retries"
+expected_markers = ["Tasks", "Relationships"]
+expect_code = true
+
+[[pages]]
+key = "dag-runs"
+path = "core-concepts/dag-run.html"
+purpose = "Scheduling runs, data intervals, catchup, and backfill"
+expected_markers = ["Dag Runs", "Data Interval"]
+expect_code = true
+
+[[pages]]
+key = "cron"
+path = "authoring-and-scheduling/cron.html"
+purpose = "Cron expressions and time intervals"
+expected_markers = ["Cron", "Time Intervals"]
+expect_code = true
+
+[[pages]]
+key = "license"
+path = "license.html"
+purpose = "Documentation reuse and attribution evidence"
+expected_markers = ["Apache License", "Version 2.0"]
+expect_code = false

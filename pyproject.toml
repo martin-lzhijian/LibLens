@@ -1,0 +1,35 @@
+[project]
+name = "liblens"
+version = "0.1.0"
+description = "Reproducible Airflow documentation capture and corpus storage"
+requires-python = ">=3.12"
+dependencies = [
+  "playwright>=1.55,<2",
+  "httpx>=0.28,<1",
+  "beautifulsoup4>=4.13,<5",
+  "pydantic>=2.11,<3",
+  "sqlalchemy>=2.0,<3",
+  "psycopg[binary]>=3.2,<4",
+  "alembic>=1.16,<2",
+]
+
+[project.scripts]
+liblens = "liblens.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.4,<10", "pytest-asyncio>=1,<2", "ruff>=0.12"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = ["integration: requires PostgreSQL", "browser: requires installed Chromium"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
