@@ -1,0 +1,30 @@
+name: tests
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: liblens
+          POSTGRES_PASSWORD: liblens-local
+          POSTGRES_DB: liblens
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U liblens -d liblens"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgresql+psycopg://liblens:liblens-local@127.0.0.1:55432/liblens
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run playwright install --with-deps chromium
+      - run: uv run ruff check src tests scripts
+      - run: uv run pytest -q
