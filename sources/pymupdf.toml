@@ -1,0 +1,80 @@
+schema_version = 1
+
+[library]
+slug = "pymupdf"
+package_name = "PyMuPDF"
+name = "PyMuPDF"
+description = "Python document opening, text and table extraction, and page rendering. Rolling official /en/latest/ documentation observed 2026-10-20 UTC says it covers all versions up to 2.0. This is not an immutable 2.0 release. Tested release paths /en/1.28.2/, /en/1.26.7/ and /en/1.26.6/ returned 404. PyMuPDF Office and PyMuPDF4LLM are outside the selected capability scope."
+category = "Document processing"
+capability_tags = ["pdf", "document-opening", "text-extraction", "table-extraction", "page-rendering"]
+version = "rolling-2026-10-20"
+official_url = "https://pymupdf.readthedocs.io/en/latest/"
+license_name = "AGPL-3.0-or-commercial"
+license_url = "https://pymupdf.readthedocs.io/en/latest/about.html#license-and-copyright"
+license_evidence = "Verified 2026-10-20 UTC. The official License and Copyright section states that PyMuPDF and MuPDF are available under open-source AGPL and commercial license agreements and links to AGPL-3.0. Repository COPYING contains GNU Affero General Public License Version 3. The documentation footer warns that copying, modification and distribution require license authorization. This is conditional reuse evidence, not a permissive documentation-license claim. Keep this corpus local; assess AGPL obligations or obtain commercial permission before redistribution. The same page says This documentation covers PyMuPDF 2.0. robots.txt allows all paths."
+attribution = "PyMuPDF documentation. Copyright Artifex Software, Inc. MuPDF and Artifex marks belong to Artifex. Subject to the applicable AGPL or commercial terms; no public redistribution is authorized by this inventory."
+
+[profile]
+name = "pymupdf-furo-v1"
+article_selector = "article#furo-main-content"
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".viewcode-link", ".copybtn", "#searchAndLangugeHolder", "#discordAndForumHolder", ".toctree-wrapper", "#pymupdf-products-comparison"]
+resource_origins = ["https://pymupdf.readthedocs.io"]
+resource_path_prefixes = ["/en/latest/_static/", "/en/latest/_images/"]
+readiness_timeout_ms = 20000
+
+[capture]
+user_agent = "LibLens/0.1 (PyMuPDF documentation research; bounded manifest capture)"
+locale = "en-US"
+timezone = "UTC"
+viewport_width = 1440
+viewport_height = 1000
+navigation_timeout_ms = 30000
+max_attempts = 3
+request_interval_seconds = 0.2
+max_retry_after_seconds = 30
+
+[transform]
+version = "docs-v1"
+target_words = 350
+
+[[pages]]
+key = "overview"
+path = "index.html"
+purpose = "Library overview and observed rolling documentation version"
+expected_markers = ["Welcome to PyMuPDF", "high-performance Python library", "2.0"]
+expect_code = false
+
+[[pages]]
+key = "tutorial"
+path = "tutorial.html"
+purpose = "Getting started, opening documents, text extraction and rendering"
+expected_markers = ["Tutorial", "Opening a Document", "pymupdf.open"]
+expect_code = true
+
+[[pages]]
+key = "basics"
+path = "the-basics.html"
+purpose = "Opening files, extracting text and tables, and rendering pages"
+expected_markers = ["The Basics", "Extracting Tables from a Page", "find_tables"]
+expect_code = true
+
+[[pages]]
+key = "text"
+path = "recipes-text.html"
+purpose = "Text extraction, reading order and table extraction"
+expected_markers = ["How to Extract all Document Text", "How to Extract Table Content from Documents", "get_text"]
+expect_code = true
+
+[[pages]]
+key = "images"
+path = "recipes-images.html"
+purpose = "Rendering document pages to images and choosing resolution"
+expected_markers = ["Images", "get_pixmap", "dpi"]
+expect_code = true
+
+[[pages]]
+key = "license"
+path = "about.html"
+purpose = "License and copyright evidence, feature comparison and version statement"
+expected_markers = ["License and Copyright", "AGPL", "This documentation covers PyMuPDF 2.0"]
+expect_code = false

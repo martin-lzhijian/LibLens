@@ -154,6 +154,8 @@ def validate_corpus(corpus: Corpus) -> None:
     if len({p.id for p in corpus.passages}) != len(corpus.passages):
         raise IntegrityError("Duplicate passage identity")
     for document in corpus.documents:
+        if document.library_slug != manifest.capture.spec.library.slug:
+            raise IntegrityError("Document library differs from snapshot library")
         capture = capture_by_page[document.page_key]
         if document.capture_id != capture.id or document.source_url != capture.requested_url or document.final_url != capture.final_url:
             raise IntegrityError("Document provenance mismatch")

@@ -41,7 +41,7 @@ def _text(node: Tag) -> str:
     )
 
 
-def _article(body: bytes, profile: ExtractionProfile) -> Tag:
+def _article(body: bytes, profile: ExtractionProfile, transform: TransformConfig) -> Tag:
     soup = BeautifulSoup(body.decode("utf-8"), "html.parser")
     matches = soup.select(profile.article_selector)
     if len(matches) != 1:
@@ -57,6 +57,25 @@ def _article(body: bytes, profile: ExtractionProfile) -> Tag:
     for selector in (*profile.remove_selectors, _SKIP_SELECTOR):
         for node in article.select(selector):
             node.decompose()
+    if transform.version == "docs-v1":
+        for content in article.select('[data-component-part="code-group-tab-content"]'):
+            if content.find("pre") is None:
+                code = soup.new_tag("pre")
+                for child in list(content.contents):
+                    code.append(child.extract())
+                content.append(code)
+        for editor in article.select(".cm-content"):
+            lines = editor.select(".cm-line")
+            if not lines:
+                continue
+            text = "\n".join(line.get_text() for line in lines)
+            code = editor.find_parent("pre") or editor
+            language = editor.get("data-language")
+            code.name = "pre"
+            code.clear()
+            code.append(text)
+            if language:
+                code["data-language"] = language
     return article
 
 
@@ -404,6 +423,8 @@ def extract_document(
     rendered: dict[str, bytes],
     profile: ExtractionProfile,
     transform: TransformConfig,
+    *,
+    library_slug: str,
 ) -> Document:
     if transform.parser_version and transform.parser_version != version("beautifulsoup4"):
         raise ValueError("Parser version does not match the frozen transform")
@@ -425,7 +446,7 @@ def extract_document(
             or len(body) != artifacts[label].artifact.size
         ):
             raise ValueError("Rendered bytes do not match capture artifact")
-    primary = _article(rendered["primary"], profile)
+    primary = _article(rendered["primary"], profile, transform)
     original = BeautifulSoup(rendered["primary"].decode("utf-8"), "html.parser")
     labels = {}
     for body in rendered.values():
@@ -439,7 +460,7 @@ def extract_document(
     reader = _Reader(capture.final_url, digest(rendered["primary"]), labels)
     for interaction in page.interactions:
         matches = primary.select(interaction.region_selector)
-        variant_article = _article(rendered[interaction.label], profile)
+        variant_article = _article(rendered[interaction.label], profile, transform)
         variants = variant_article.select(interaction.region_selector)
         if any(marker not in _text(variant_article) for marker in interaction.expected_markers):
             raise ValueError("Required interaction marker is absent from saved DOM")
@@ -467,7 +488,7 @@ def extract_document(
     document_id = identify(
         "document-v1",
         {
-            "library": "airflow",
+            "library": library_slug,
             "page": page.key,
             "url": capture.final_url,
             "content_hash": content_hash,
@@ -476,6 +497,7 @@ def extract_document(
     )
     return Document(
         id=document_id,
+        library_slug=library_slug,
         page_key=page.key,
         capture_id=capture.id,
         source_url=capture.requested_url,

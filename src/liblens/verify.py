@@ -17,6 +17,24 @@ from liblens.artifacts import (
 from liblens.models import canonical, utc_now
 
 
+def _saved_code(body: bytes, transform_version: str) -> set[str]:
+    soup = BeautifulSoup(body.decode("utf-8"), "html.parser")
+    texts = []
+    for pre in soup.select("pre"):
+        if transform_version == "docs-v1" and pre.select_one(".cm-content .cm-line"):
+            continue
+        texts.append(pre.get_text())
+    if transform_version == "docs-v1":
+        for editor in soup.select(".cm-content"):
+            lines = editor.select(".cm-line")
+            if lines:
+                texts.append("\n".join("".join(line.strings) for line in lines))
+        for content in soup.select('[data-component-part="code-group-tab-content"]'):
+            if content.find("pre") is None and content.select_one(".cm-content") is None:
+                texts.append("".join(content.strings))
+    return {text.replace("\r\n", "\n").replace("\r", "\n") for text in texts}
+
+
 def verify_snapshot(*, snapshot_id: str, database_url: str, data_dir: Path) -> dict:
     from liblens.ingestion import compile_capture, validate_document_content
     from liblens.storage import db_counts, read_published
@@ -28,6 +46,8 @@ def verify_snapshot(*, snapshot_id: str, database_url: str, data_dir: Path) -> d
         if corpus.snapshot_id != snapshot_id:
             raise IntegrityError("Stored manifest identity mismatch")
         validate_corpus(corpus)
+        report["library"] = corpus.manifest.capture.spec.library.slug
+        report["scope"] = corpus.manifest.scope
         refs = artifact_refs(corpus.manifest.capture)
         for ref in refs:
             read_artifact(data_dir, ref)
@@ -52,19 +72,28 @@ def verify_snapshot(*, snapshot_id: str, database_url: str, data_dir: Path) -> d
                 raise IntegrityError(f"Missing code examples in {document.page_key}")
             if not blocks:
                 continue
+            sources = {}
+            for block in blocks:
+                if block.source_sha256 not in sources:
+                    source_ref = next(
+                        a.artifact for a in captures[document.page_key].artifacts
+                        if a.role in {"rendered", "variant"}
+                        and a.artifact.sha256 == block.source_sha256
+                    )
+                    sources[block.source_sha256] = _saved_code(
+                        read_artifact(data_dir, source_ref), corpus.manifest.transform.version
+                    )
+                if block.text not in sources[block.source_sha256]:
+                    raise IntegrityError(f"Code differs from saved source in {document.page_key}")
             block = blocks[0]
-            source_ref = next(a.artifact for a in captures[document.page_key].artifacts if a.artifact.sha256 == block.source_sha256)
-            soup = BeautifulSoup(read_artifact(data_dir, source_ref), "html.parser")
-            if block.text not in [pre.get_text().replace('\r\n', '\n').replace('\r', '\n') for pre in soup.select("pre")]:
-                raise IntegrityError(f"Code differs from saved source in {document.page_key}")
-            examples.append({"page": document.page_key, "document_id": document.id, "artifact_sha256": source_ref.sha256, "code": block.text})
+            examples.append({"page": document.page_key, "document_id": document.id, "artifact_sha256": block.source_sha256, "code": block.text})
         if not examples:
             raise IntegrityError("No stored code example verified")
         report["checks"].append("Code examples match saved rendered HTML exactly")
         report["code_examples"] = examples
         report["database_counts"] = db_counts(snapshot_id, database_url=database_url)
         expected = len(corpus.manifest.capture.spec.pages)
-        report["counts"] = {"expected": expected, "fetched": len(corpus.manifest.capture.captures), "extracted": len(corpus.documents), "stored": len(corpus.documents), "failed": 0, "passages": len(corpus.passages), "artifacts": len(refs), "artifact_bytes": sum(ref.size for ref in refs)}
+        report["counts"] = {"expected": expected, "fetched": len(corpus.manifest.capture.captures), "extracted": len(corpus.documents), "stored": len(corpus.documents), "failed": expected - len(corpus.manifest.capture.captures), "fetch_failures": len(corpus.manifest.capture.failures), "passages": len(corpus.passages), "artifacts": len(refs), "artifact_bytes": sum(ref.size for ref in refs)}
         report["hashes"] = {file.name: file.sha256 for file in corpus.manifest.files}
         report["ok"] = True
     except Exception as error:

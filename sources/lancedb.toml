@@ -1,0 +1,78 @@
+schema_version = 1
+
+[library]
+slug = "lancedb"
+package_name = "lancedb"
+name = "LanceDB OSS"
+description = "Embedded open-source Python database for tables, vector search and metadata filtering. Inventory discovered from https://docs.lancedb.com/llms.txt on 2026-10-20 UTC. Rolling, unversioned official documentation, not an immutable SDK release. The filtering page distinguishes Python SDK before 0.34.0 from current chained-filter behavior. Python examples are primary; retained SDK tabs must remain separately labelled. Enterprise connection sections and the Enterprise product section are excluded from extraction."
+category = "Vector database"
+capability_tags = ["embedded-database", "python", "tables", "vector-search", "metadata-filtering"]
+version = "rolling-2026-10-20"
+official_url = "https://docs.lancedb.com/"
+license_name = "Apache-2.0"
+license_url = "https://github.com/lancedb/lancedb/blob/main/LICENSE"
+license_evidence = "Verified 2026-10-20 UTC. Official repository LICENSE is Apache License Version 2.0, whose Source definition includes documentation source. The same repository docs/web contains quickstart.mdx, index.mdx, tables and search sources for this site. Retain license and applicable attribution notices for redistribution; this inventory does not license Enterprise software. llms.txt supplies the selected unversioned routes. robots.txt allows these pages and /mintlify-assets/_next/static/, but disallows /_next/ and /cdn-cgi/; neither disallowed prefix is allowlisted."
+attribution = "LanceDB OSS documentation. Copyright LanceDB contributors. Apache License 2.0. Retain license and applicable attribution notices. Enterprise-only capabilities are outside this corpus."
+
+[profile]
+name = "lancedb-mintlify-v1"
+article_selector = "#content-area"
+remove_selectors = [
+  "script", "style", "noscript", "nav", "#pagination", "#feedback", "#footer", "a[aria-label='Navigate to header']", ".code-block-fade-overlay", "[data-component-part='scroll-area-scrollbar']",
+  "#content > :is(#connect-to-lancedb-enterprise, #connect-to-lancedb-enterprise ~ *):not([id='3-create-a-new-table'], [id='3-create-a-new-table'] ~ *)",
+  "#content > :is(#option-2-remote-tables, #option-2-remote-tables ~ *):not(#create-a-table-and-ingest-data, #create-a-table-and-ingest-data ~ *)",
+  "#content > :is([id='2-lancedb-enterprise'], [id='2-lancedb-enterprise'] ~ *)"
+]
+resource_origins = ["https://docs.lancedb.com"]
+resource_path_prefixes = ["/mintlify-assets/_next/static/"]
+readiness_timeout_ms = 20000
+
+[capture]
+user_agent = "LibLens/0.1 (LanceDB OSS documentation research; bounded manifest capture)"
+locale = "en-US"
+timezone = "UTC"
+viewport_width = 1440
+viewport_height = 1000
+navigation_timeout_ms = 30000
+max_attempts = 3
+request_interval_seconds = 0.2
+max_retry_after_seconds = 30
+
+[transform]
+version = "docs-v1"
+target_words = 350
+
+[[pages]]
+key = "overview"
+path = "index"
+purpose = "Overview of LanceDB and its embedded OSS library, excluding the Enterprise section"
+expected_markers = ["LanceDB", "LanceDB OSS", "open-source embedded library"]
+expect_code = false
+
+[[pages]]
+key = "quickstart"
+path = "quickstart"
+purpose = "Install and connect to embedded LanceDB, create tables and search with Python"
+expected_markers = ["Quickstart", "Connect via local directory path", "db = lancedb.connect(uri)"]
+expect_code = true
+
+[[pages]]
+key = "tables"
+path = "tables/index"
+purpose = "Python OSS table creation, append, filtering and deletion; exclude remote Enterprise connections"
+expected_markers = ["Basic Table Operations", "LanceDB OSS", "db.create_table"]
+expect_code = true
+
+[[pages]]
+key = "vector-search"
+path = "search/vector-search"
+purpose = "Vector similarity search, distance metrics and exact versus approximate search"
+expected_markers = ["Vector Search", "Supported distance metrics", "distance_type"]
+expect_code = true
+
+[[pages]]
+key = "filtering"
+path = "search/filtering"
+purpose = "Python metadata predicates, prefiltering, postfiltering and SQL filter expressions"
+expected_markers = ["Metadata Filtering in LanceDB", "Pre-Filtering with Vector Search", "0.34.0"]
+expect_code = true

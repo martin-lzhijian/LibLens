@@ -1,8 +1,229 @@
 """Create immutable Airflow corpus publication schema."""
 
+import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
-from liblens.storage import metadata
+metadata = sa.MetaData()
+
+libraries = sa.Table(
+    "libraries",
+    metadata,
+    sa.Column("library_slug", sa.Text, primary_key=True),
+    sa.Column("package_name", sa.Text, nullable=False, unique=True),
+    sa.CheckConstraint("library_slug = 'airflow' AND package_name = 'apache-airflow'"),
+)
+ingestion_runs = sa.Table(
+    "ingestion_runs",
+    metadata,
+    sa.Column("run_id", sa.Text, primary_key=True),
+    sa.Column("operation", sa.Text, nullable=False),
+    sa.Column("started_at", sa.Text, nullable=False),
+    sa.Column("finished_at", sa.Text),
+    sa.Column("outcome", sa.Text, nullable=False),
+    sa.Column("snapshot_id", sa.Text),
+    sa.Column("diagnostics", JSONB, nullable=False),
+    sa.CheckConstraint("operation IN ('capture', 'import')"),
+    sa.CheckConstraint("outcome IN ('running', 'succeeded', 'failed')"),
+    sa.CheckConstraint("operation != 'capture' OR outcome != 'running'"),
+)
+artifacts = sa.Table(
+    "artifacts",
+    metadata,
+    sa.Column("sha256", sa.Text, primary_key=True),
+    sa.Column("size", sa.BigInteger, nullable=False),
+    sa.Column("relative_path", sa.Text, nullable=False, unique=True),
+    sa.CheckConstraint("sha256 ~ '^[0-9a-f]{64}$' AND size >= 0"),
+    sa.CheckConstraint("relative_path = 'raw/sha256/' || left(sha256, 2) || '/' || sha256"),
+)
+fetches = sa.Table(
+    "fetches",
+    metadata,
+    sa.Column("capture_id", sa.Text, primary_key=True),
+    sa.Column("run_id", sa.Text, sa.ForeignKey("ingestion_runs.run_id"), nullable=False),
+    sa.Column("library_slug", sa.Text, sa.ForeignKey("libraries.library_slug"), nullable=False),
+    sa.Column("page_key", sa.Text, nullable=False),
+    sa.Column("outcome", sa.Text, nullable=False),
+    sa.Column("requested_url", sa.Text, nullable=False),
+    sa.Column("final_url", sa.Text),
+    sa.Column("retrieved_at", sa.Text, nullable=False),
+    sa.Column("status", sa.Integer),
+    sa.Column("headers", ARRAY(sa.Text, dimensions=2), nullable=False),
+    sa.Column("browser_config", JSONB(none_as_null=True)),
+    sa.Column("redirects", ARRAY(sa.Text), nullable=False),
+    sa.Column("diagnostics", JSONB, nullable=False),
+    sa.Column("attempt", sa.Integer),
+    sa.Column("error", sa.Text),
+    sa.Column("failure_position", sa.Integer),
+    sa.UniqueConstraint("capture_id", "library_slug", "page_key", "outcome"),
+    sa.UniqueConstraint("run_id", "failure_position"),
+    sa.CheckConstraint("outcome IN ('succeeded', 'failed')"),
+    sa.CheckConstraint(
+        "(outcome = 'succeeded' AND status IS NOT NULL AND status >= 200 AND status < 300 AND final_url IS NOT NULL AND browser_config IS NOT NULL AND attempt IS NULL AND error IS NULL AND failure_position IS NULL) OR (outcome = 'failed' AND attempt IS NOT NULL AND attempt > 0 AND error IS NOT NULL AND failure_position IS NOT NULL AND failure_position >= 0 AND final_url IS NULL AND browser_config IS NULL)"
+    ),
+)
+sa.Index("ix_fetches_run_id", fetches.c.run_id)
+fetch_artifacts = sa.Table(
+    "fetch_artifacts",
+    metadata,
+    sa.Column("capture_id", sa.Text, sa.ForeignKey("fetches.capture_id"), primary_key=True),
+    sa.Column("position", sa.Integer, primary_key=True),
+    sa.Column("sha256", sa.Text, sa.ForeignKey("artifacts.sha256"), nullable=False),
+    sa.Column("role", sa.Text, nullable=False),
+    sa.Column("label", sa.Text, nullable=False),
+    sa.Column("ordinal", sa.Integer, nullable=False),
+    sa.Column("media_type", sa.Text, nullable=False),
+    sa.UniqueConstraint("capture_id", "role", "label"),
+    sa.UniqueConstraint("capture_id", "ordinal"),
+    sa.CheckConstraint("position >= 0 AND ordinal >= 0"),
+    sa.CheckConstraint("role IN ('response', 'rendered', 'variant', 'robots')"),
+    sa.CheckConstraint("role != 'rendered' OR label = 'primary'"),
+)
+sa.Index("ix_fetch_artifacts_sha256", fetch_artifacts.c.sha256)
+for role in ("response", "rendered"):
+    sa.Index(
+        f"uq_fetch_{role}",
+        fetch_artifacts.c.capture_id,
+        unique=True,
+        postgresql_where=fetch_artifacts.c.role == role,
+    )
+
+snapshots = sa.Table(
+    "snapshots",
+    metadata,
+    sa.Column("snapshot_id", sa.Text, primary_key=True),
+    sa.Column("manifest", JSONB, nullable=False),
+    sa.Column("transform_config", JSONB, nullable=False),
+    sa.Column(
+        "source_run_id",
+        sa.Text,
+        sa.ForeignKey("ingestion_runs.run_id", deferrable=True, initially="DEFERRED"),
+        nullable=False,
+    ),
+    sa.Column("state", sa.Text, nullable=False),
+    sa.CheckConstraint("snapshot_id ~ '^[0-9a-f]{64}$'"),
+    sa.CheckConstraint("state IN ('staging', 'published')"),
+)
+snapshot_libraries = sa.Table(
+    "snapshot_libraries",
+    metadata,
+    sa.Column("snapshot_id", sa.Text, sa.ForeignKey("snapshots.snapshot_id"), primary_key=True),
+    sa.Column("library_slug", sa.Text, sa.ForeignKey("libraries.library_slug"), primary_key=True),
+    *[
+        sa.Column(name, sa.Text, nullable=False)
+        for name in (
+            "package_name",
+            "name",
+            "description",
+            "category",
+            "version",
+            "official_url",
+            "license_name",
+            "license_url",
+            "license_evidence",
+            "attribution",
+        )
+    ],
+    sa.Column("capability_tags", ARRAY(sa.Text), nullable=False),
+    sa.CheckConstraint("library_slug = 'airflow' AND package_name = 'apache-airflow'"),
+)
+sa.Index(
+    "ix_snapshot_libraries_category",
+    snapshot_libraries.c.category,
+    snapshot_libraries.c.snapshot_id,
+)
+sa.Index("ix_snapshot_libraries_tags", snapshot_libraries.c.capability_tags, postgresql_using="gin")
+snapshot_pages = sa.Table(
+    "snapshot_pages",
+    metadata,
+    sa.Column("snapshot_id", sa.Text, primary_key=True),
+    sa.Column("page_key", sa.Text, primary_key=True),
+    sa.Column("library_slug", sa.Text, nullable=False),
+    sa.Column("capture_id", sa.Text, nullable=False),
+    sa.Column("outcome", sa.Text, nullable=False, server_default="succeeded"),
+    sa.Column("position", sa.Integer, nullable=False),
+    sa.ForeignKeyConstraint(
+        ["snapshot_id", "library_slug"],
+        ["snapshot_libraries.snapshot_id", "snapshot_libraries.library_slug"],
+    ),
+    sa.ForeignKeyConstraint(
+        ["capture_id", "library_slug", "page_key", "outcome"],
+        ["fetches.capture_id", "fetches.library_slug", "fetches.page_key", "fetches.outcome"],
+    ),
+    sa.UniqueConstraint("snapshot_id", "page_key", "library_slug", "capture_id"),
+    sa.UniqueConstraint("snapshot_id", "position"),
+    sa.CheckConstraint("outcome = 'succeeded' AND position >= 0"),
+)
+snapshot_evidence = sa.Table(
+    "snapshot_evidence",
+    metadata,
+    sa.Column("snapshot_id", sa.Text, sa.ForeignKey("snapshots.snapshot_id"), primary_key=True),
+    sa.Column("position", sa.Integer, primary_key=True),
+    sa.Column("sha256", sa.Text, sa.ForeignKey("artifacts.sha256"), nullable=False),
+    sa.Column("role", sa.Text, nullable=False),
+    sa.Column("label", sa.Text, nullable=False),
+    sa.Column("ordinal", sa.Integer, nullable=False),
+    sa.Column("media_type", sa.Text, nullable=False),
+    sa.CheckConstraint("position >= 0 AND ordinal >= 0"),
+    sa.CheckConstraint("role IN ('response', 'rendered', 'variant', 'robots')"),
+)
+sa.Index("ix_snapshot_evidence_sha256", snapshot_evidence.c.sha256)
+documents = sa.Table(
+    "documents",
+    metadata,
+    sa.Column("snapshot_id", sa.Text, primary_key=True),
+    sa.Column("document_id", sa.Text, primary_key=True),
+    sa.Column("library_slug", sa.Text, nullable=False),
+    sa.Column("page_key", sa.Text, nullable=False),
+    sa.Column("capture_id", sa.Text, nullable=False),
+    sa.Column("source_url", sa.Text, nullable=False),
+    sa.Column("final_url", sa.Text, nullable=False),
+    sa.Column("title", sa.Text, nullable=False),
+    sa.Column("blocks", JSONB, nullable=False),
+    sa.Column("content_hash", sa.Text, nullable=False),
+    sa.Column("block_count", sa.Integer, nullable=False),
+    sa.UniqueConstraint("snapshot_id", "page_key"),
+    sa.UniqueConstraint("snapshot_id", "library_slug", "source_url"),
+    sa.ForeignKeyConstraint(
+        ["snapshot_id", "page_key", "library_slug", "capture_id"],
+        [
+            "snapshot_pages.snapshot_id",
+            "snapshot_pages.page_key",
+            "snapshot_pages.library_slug",
+            "snapshot_pages.capture_id",
+        ],
+    ),
+    sa.CheckConstraint("document_id ~ '^[0-9a-f]{64}$' AND content_hash ~ '^[0-9a-f]{64}$'"),
+    sa.CheckConstraint(
+        "jsonb_typeof(blocks) = 'array' AND jsonb_array_length(blocks) = block_count AND block_count > 0"
+    ),
+)
+sa.Index("ix_documents_library", documents.c.snapshot_id, documents.c.library_slug)
+sa.Index("ix_documents_capture_id", documents.c.capture_id)
+passages = sa.Table(
+    "passages",
+    metadata,
+    sa.Column("snapshot_id", sa.Text, primary_key=True),
+    sa.Column("passage_id", sa.Text, primary_key=True),
+    sa.Column("document_id", sa.Text, nullable=False),
+    sa.Column("ordinal", sa.Integer, nullable=False),
+    sa.Column("heading_path", ARRAY(sa.Text), nullable=False),
+    sa.Column("source_anchor", sa.Text),
+    sa.Column("block_start", sa.Integer, nullable=False),
+    sa.Column("block_end", sa.Integer, nullable=False),
+    sa.Column("text", sa.Text, nullable=False),
+    sa.Column("display_content", sa.Text, nullable=False),
+    sa.Column("content_hash", sa.Text, nullable=False),
+    sa.Column("oversized", sa.Boolean, nullable=False),
+    sa.UniqueConstraint("snapshot_id", "document_id", "ordinal"),
+    sa.ForeignKeyConstraint(
+        ["snapshot_id", "document_id"], ["documents.snapshot_id", "documents.document_id"]
+    ),
+    sa.CheckConstraint("ordinal >= 0 AND block_start >= 0 AND block_end > block_start"),
+    sa.CheckConstraint("length(text) > 0 AND length(display_content) > 0"),
+    sa.CheckConstraint("passage_id ~ '^[0-9a-f]{64}$' AND content_hash ~ '^[0-9a-f]{64}$'"),
+)
+
 
 revision = "0001_corpus"
 down_revision = None

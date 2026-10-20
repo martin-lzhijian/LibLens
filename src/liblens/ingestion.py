@@ -62,7 +62,7 @@ def compile_capture(capture: CaptureManifest, data_dir: Path) -> Corpus:
             use.label: read_artifact(data_dir, use.artifact)
             for use in record.artifacts if use.role in {"rendered", "variant"}
         }
-        document = extract_document(page, record, rendered, capture.spec.profile, transform)
+        document = extract_document(page, record, rendered, capture.spec.profile, transform, library_slug=capture.spec.library.slug)
         validate_document_content(document, page)
         documents.append(document)
         passages.extend(make_passages(document, transform))
@@ -72,7 +72,7 @@ def compile_capture(capture: CaptureManifest, data_dir: Path) -> Corpus:
         "documents.jsonl": jsonl(documents),
         "passages.jsonl": jsonl(passages),
     }
-    manifest = SnapshotManifest(capture=capture, transform=transform, files=file_digests(files))
+    manifest = SnapshotManifest(scope="airflow-only" if capture.spec.library.slug == "airflow" else "single-library", capture=capture, transform=transform, files=file_digests(files))
     corpus = Corpus(manifest=manifest, documents=tuple(documents), passages=tuple(passages))
     validate_corpus(corpus)
     return corpus
@@ -112,15 +112,16 @@ async def ingest(*, sources: Path, data_dir: Path, database_url: str) -> dict:
     from liblens.storage import record_capture_failure
     from liblens.verify import verify_snapshot
 
+    spec = load_sources(sources)
     run_id = str(uuid4())
-    report = {"run_id": run_id, "operation": "ingest", "scope": "airflow-only", "started_at": utc_now(), "outcome": "running", "timings_seconds": {}}
+    report = {"run_id": run_id, "operation": "ingest", "library": spec.library.slug, "selected_pages": len(spec.pages), "scope": "airflow-only" if spec.library.slug == "airflow" else "single-library", "started_at": utc_now(), "outcome": "running", "timings_seconds": {}}
     started = perf_counter()
     try:
         phase = perf_counter()
         try:
             capture, capture_path = await crawl(sources=sources, data_dir=data_dir)
         except CaptureError as error:
-            record_capture_failure(error.run_id, error.started_at, error.failures, database_url=database_url)
+            record_capture_failure(error.run_id, error.started_at, error.failures, database_url=database_url, library_slug=spec.library.slug, package_name=spec.library.package_name)
             raise
         report["timings_seconds"]["capture"] = perf_counter() - phase
         report["capture_path"] = str(capture_path)

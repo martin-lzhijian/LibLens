@@ -1,0 +1,66 @@
+schema_version = 1
+
+[library]
+slug = "spacy"
+package_name = "spacy"
+name = "spaCy"
+description = "Python natural language processing with pipelines, named entities and rule-based matching. Rolling official usage documentation observed 2026-10-20 UTC. Editable examples identify spaCy v3.7 and Python 3, and navigation includes New in v3.7. These are observed documentation labels, not evidence that the rolling site is a pinned 3.7 release or the latest package version. Examples are captured as text only; no models are downloaded and no Run controls are activated."
+category = "Natural language processing"
+capability_tags = ["nlp", "pipelines", "named-entities", "tokenization", "rule-based-matching"]
+version = "rolling-2026-10-20"
+official_url = "https://spacy.io/usage/"
+license_name = "MIT"
+license_url = "https://github.com/explosion/spaCy/blob/master/LICENSE"
+license_evidence = "Verified 2026-10-20 UTC. Official repository LICENSE is MIT and explicitly covers software and associated documentation files. It credits ExplosionAI GmbH 2016-2024, spaCy GmbH 2016 and Matthew Honnibal 2015. The website/docs source is in the same repository. Preserve the copyright and permission notice in substantial copies. The rolling rendered examples report spaCy v3.7; that label is not an immutable release assertion. robots.txt allows all paths."
+attribution = "spaCy documentation. Copyright 2016-2024 ExplosionAI GmbH, 2016 spaCy GmbH, 2015 Matthew Honnibal. MIT License. Retain the copyright and permission notice when redistributing substantial excerpts."
+
+[profile]
+name = "spacy-next-v1"
+article_selector = "main article"
+remove_selectors = ["script", "style", "noscript", "nav", "button", "[class*='code_juniper-title']", ".cm-gutters", ".cm-layer", "[aria-live]", "a[aria-label='Permalink']"]
+resource_origins = ["https://spacy.io"]
+resource_path_prefixes = ["/_next/static/"]
+readiness_timeout_ms = 20000
+
+[capture]
+user_agent = "LibLens/0.1 (spaCy documentation research; bounded manifest capture)"
+locale = "en-US"
+timezone = "UTC"
+viewport_width = 1440
+viewport_height = 1000
+navigation_timeout_ms = 30000
+max_attempts = 3
+request_interval_seconds = 0.2
+max_retry_after_seconds = 30
+
+[transform]
+version = "docs-v1"
+target_words = 350
+
+[[pages]]
+key = "spacy-101"
+path = "spacy-101"
+purpose = "Overview, introductory usage and NLP concepts"
+expected_markers = ["spaCy 101", "Named entities", "import spacy"]
+expect_code = true
+
+[[pages]]
+key = "pipelines"
+path = "processing-pipelines"
+purpose = "Processing text, pipeline components and custom components"
+expected_markers = ["Language Processing Pipelines", "Processing text", "nlp.pipe"]
+expect_code = true
+
+[[pages]]
+key = "entities"
+path = "linguistic-features"
+purpose = "Named entity recognition, entity annotations and linguistic capabilities"
+expected_markers = ["Linguistic Features", "Named Entity Recognition", "doc.ents"]
+expect_code = true
+
+[[pages]]
+key = "rule-matching"
+path = "rule-based-matching"
+purpose = "Token and phrase matching, entity rulers and rule-based extraction"
+expected_markers = ["Rule-based matching", "Token-based matching", "from spacy.matcher import Matcher"]
+expect_code = true

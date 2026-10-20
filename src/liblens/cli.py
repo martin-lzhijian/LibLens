@@ -9,7 +9,7 @@ from pathlib import Path
 from time import perf_counter
 from uuid import uuid4
 
-from liblens.artifacts import atomic_write
+from liblens.artifacts import atomic_write, load_bundle, load_capture
 from liblens.ingestion import (
     DEFAULT_DATABASE_URL,
     crawl,
@@ -18,18 +18,18 @@ from liblens.ingestion import (
     ingest,
     rebuild,
 )
-from liblens.models import canonical, utc_now
+from liblens.models import SOURCE_FILES, canonical, load_sources, utc_now
 
 
 def parser() -> argparse.ArgumentParser:
-    root = argparse.ArgumentParser(prog="liblens", description="Capture and process selected Airflow documentation with headless Chromium.")
+    root = argparse.ArgumentParser(prog="liblens", description="Capture and process selected library documentation with headless Chromium.")
     commands = root.add_subparsers(dest="command", required=True)
     for name in ("crawl", "rebuild", "import", "export", "verify", "ingest"):
         command = commands.add_parser(name)
         command.add_argument("--data-dir", type=Path, default=Path("data"))
-        command.add_argument("--library", choices=["airflow"], default="airflow", help="Only Airflow is supported in this phase.")
+        command.add_argument("--library", choices=tuple(SOURCE_FILES), help="Select a source, or assert the library of a frozen capture or snapshot.")
         if name in {"crawl", "ingest"}:
-            command.add_argument("--sources", type=Path, default=Path("sources/libraries.toml"))
+            command.add_argument("--sources", type=Path, help="Explicit source specification. Defaults to the selected library, or Airflow.")
         if name == "rebuild":
             command.add_argument("--capture", type=Path, required=True)
             command.add_argument("--out", type=Path, default=Path("data/bundles"))
@@ -44,12 +44,30 @@ def parser() -> argparse.ArgumentParser:
     return root
 
 
+def selected_spec(args):
+    if args.command in {"crawl", "ingest"}:
+        args.sources = args.sources or Path("sources") / SOURCE_FILES[args.library or "airflow"]
+        spec = load_sources(args.sources)
+    elif args.command == "rebuild":
+        spec = load_capture(args.capture, args.data_dir).spec
+    elif args.command == "import":
+        spec = load_bundle(args.bundle).manifest.capture.spec
+    else:
+        from liblens.storage import read_published
+        spec = read_published(args.snapshot, database_url=args.database_url).manifest.capture.spec
+    if args.library is not None and args.library != spec.library.slug:
+        raise ValueError(f"Selected library {args.library!r} conflicts with source library {spec.library.slug!r}")
+    return spec
+
+
 def main() -> int:
     args = parser().parse_args()
     started = perf_counter()
-    report = {"run_id": str(uuid4()), "operation": args.command, "started_at": utc_now(), "scope": "airflow-only"}
+    report = {"run_id": str(uuid4()), "operation": args.command, "started_at": utc_now()}
     exit_code = 0
     try:
+        spec = selected_spec(args)
+        report.update(library=spec.library.slug, scope="airflow-only" if spec.library.slug == "airflow" else "single-library", selected_pages=len(spec.pages))
         if args.command == "crawl":
             capture, path = asyncio.run(crawl(sources=args.sources, data_dir=args.data_dir))
             result = {"capture_path": str(path), "pages": len(capture.captures), "capture_run_id": capture.run_id}

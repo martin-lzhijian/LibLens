@@ -11,6 +11,21 @@ from urllib.parse import urljoin, urlsplit
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 Digest = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+Identifier = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")]
+SOURCE_FILES = {
+    "airflow": "libraries.toml",
+    "scrapy": "scrapy.toml",
+    "pymupdf": "pymupdf.toml",
+    "lancedb": "lancedb.toml",
+    "spacy": "spacy.toml",
+}
+OFFICIAL_ROOTS = {
+    "airflow": ("airflow.apache.org", "/docs/apache-airflow/"),
+    "scrapy": ("docs.scrapy.org", "/en/"),
+    "pymupdf": ("pymupdf.readthedocs.io", "/en/"),
+    "lancedb": ("docs.lancedb.com", "/"),
+    "spacy": ("spacy.io", "/"),
+}
 
 
 class Record(BaseModel):
@@ -39,8 +54,8 @@ def utc_now() -> str:
 
 
 class LibrarySpec(Record):
-    slug: Literal["airflow"] = "airflow"
-    package_name: Literal["apache-airflow"] = "apache-airflow"
+    slug: Identifier = "airflow"
+    package_name: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")]
     name: str
     description: str
     category: str
@@ -72,7 +87,7 @@ class PageSpec(Record):
 
 
 class ExtractionProfile(Record):
-    name: Literal["airflow-sphinx-v1"] = "airflow-sphinx-v1"
+    name: Identifier = "airflow-sphinx-v1"
     article_selector: str
     remove_selectors: tuple[str, ...]
     resource_origins: tuple[str, ...]
@@ -93,7 +108,7 @@ class CaptureConfig(Record):
 
 
 class TransformConfig(Record):
-    version: Literal["airflow-v1"] = "airflow-v1"
+    version: Literal["airflow-v1", "docs-v1"] = "airflow-v1"
     target_words: int = Field(default=350, gt=0)
     parser_version: str = ""
 
@@ -130,10 +145,21 @@ def load_sources(path: Path) -> SourceSpec:
     from importlib.metadata import version
     spec = SourceSpec.model_validate(tomllib.loads(path.read_text()))
     root = urlsplit(spec.library.official_url)
-    if root.scheme != "https" or root.netloc != "airflow.apache.org" or not root.path.startswith("/docs/apache-airflow/"):
-        raise ValueError("Production source must be official HTTPS Airflow documentation")
-    if spec.library.version in {"stable", "latest", "current"} or f"/{spec.library.version}/" not in root.path:
-        raise ValueError("Source must use an explicit release")
+    official = OFFICIAL_ROOTS.get(spec.library.slug)
+    if official is None or root.scheme != "https" or root.netloc != official[0] or not root.path.startswith(official[1]):
+        raise ValueError("Production source must use the library's official HTTPS documentation")
+    if root.query or root.fragment:
+        raise ValueError("Source root cannot have a query or fragment")
+    if spec.library.slug in {"airflow", "scrapy"}:
+        if spec.library.version in {"stable", "latest", "current"} or f"/{spec.library.version}/" not in root.path:
+            raise ValueError("Source must use an explicit release or release series")
+    elif not spec.library.version.startswith("rolling-"):
+        raise ValueError("Unversioned documentation must be labelled as a rolling capture")
+    for page in spec.pages:
+        for redirect in page.allowed_redirect_urls:
+            target = urlsplit(redirect)
+            if target.scheme != root.scheme or target.netloc != root.netloc or not target.path.startswith(root.path):
+                raise ValueError("Production redirect escapes the official source root")
     return spec.model_copy(update={"transform": spec.transform.model_copy(update={"parser_version": version("beautifulsoup4")})})
 
 
@@ -248,7 +274,7 @@ def semantic_block(block: Block) -> dict[str, Any]:
 
 class Document(Record):
     id: Digest
-    library_slug: Literal["airflow"] = "airflow"
+    library_slug: Identifier = "airflow"
     page_key: str
     capture_id: Digest
     source_url: str
@@ -287,10 +313,17 @@ class FileDigest(Record):
 
 class SnapshotManifest(Record):
     schema_version: Literal[1] = 1
-    scope: Literal["airflow-only"] = "airflow-only"
+    scope: Literal["airflow-only", "single-library"] = "airflow-only"
     capture: CaptureManifest
     transform: TransformConfig
     files: tuple[FileDigest, ...]
+
+    @model_validator(mode="after")
+    def valid_scope(self) -> SnapshotManifest:
+        expected = "airflow-only" if self.capture.spec.library.slug == "airflow" else "single-library"
+        if self.scope != expected:
+            raise ValueError(f"Library requires {expected} scope, not {self.scope}")
+        return self
 
     @property
     def snapshot_id(self) -> str:

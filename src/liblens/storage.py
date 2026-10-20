@@ -34,7 +34,12 @@ libraries = sa.Table(
     metadata,
     sa.Column("library_slug", sa.Text, primary_key=True),
     sa.Column("package_name", sa.Text, nullable=False, unique=True),
-    sa.CheckConstraint("library_slug = 'airflow' AND package_name = 'apache-airflow'"),
+    sa.CheckConstraint(
+        "library_slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'", name="ck_libraries_library_slug"
+    ),
+    sa.CheckConstraint(
+        "package_name ~ '^[A-Za-z0-9][A-Za-z0-9._-]*$'", name="ck_libraries_package_name"
+    ),
 )
 ingestion_runs = sa.Table(
     "ingestion_runs",
@@ -148,7 +153,12 @@ snapshot_libraries = sa.Table(
         )
     ],
     sa.Column("capability_tags", ARRAY(sa.Text), nullable=False),
-    sa.CheckConstraint("library_slug = 'airflow' AND package_name = 'apache-airflow'"),
+    sa.CheckConstraint(
+        "library_slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'", name="ck_snapshot_libraries_library_slug"
+    ),
+    sa.CheckConstraint(
+        "package_name ~ '^[A-Za-z0-9][A-Za-z0-9._-]*$'", name="ck_snapshot_libraries_package_name"
+    ),
 )
 sa.Index(
     "ix_snapshot_libraries_category",
@@ -270,11 +280,13 @@ def _insert_compare(conn: Connection, table: sa.Table, values: dict[str, Any]) -
             raise StorageConflict(f"Conflicting immutable {table.name} record")
 
 
-def _failure_values(failure: CaptureFailure, position: int) -> dict[str, Any]:
+def _failure_values(
+    failure: CaptureFailure, position: int, *, library_slug: str = "airflow"
+) -> dict[str, Any]:
     return dict(
         capture_id=identify("capture-failure-v1", failure),
         run_id=failure.run_id,
-        library_slug="airflow",
+        library_slug=library_slug,
         page_key=failure.page_key,
         outcome="failed",
         requested_url=failure.requested_url,
@@ -292,7 +304,10 @@ def _failure_values(failure: CaptureFailure, position: int) -> dict[str, Any]:
 
 
 def _source_rows(conn: Connection, capture: CaptureManifest) -> None:
-    _insert_compare(conn, libraries, {"library_slug": "airflow", "package_name": "apache-airflow"})
+    library = capture.spec.library
+    _insert_compare(
+        conn, libraries, {"library_slug": library.slug, "package_name": library.package_name}
+    )
     _insert_compare(
         conn,
         ingestion_runs,
@@ -326,7 +341,7 @@ def _source_rows(conn: Connection, capture: CaptureManifest) -> None:
             dict(
                 capture_id=c.id,
                 run_id=c.run_id,
-                library_slug="airflow",
+                library_slug=capture.spec.library.slug,
                 page_key=c.page_key,
                 outcome="succeeded",
                 requested_url=c.requested_url,
@@ -354,11 +369,15 @@ def _source_rows(conn: Connection, capture: CaptureManifest) -> None:
                 ),
             )
     for position, failure in enumerate(capture.failures):
-        _insert_compare(conn, fetches, _failure_values(failure, position))
+        _insert_compare(
+            conn, fetches, _failure_values(failure, position, library_slug=library.slug)
+        )
 
 
 def _validate_corpus(corpus: Corpus) -> None:
     capture = corpus.manifest.capture
+    if any(d.library_slug != capture.spec.library.slug for d in corpus.documents):
+        raise ValueError("Document library differs from source library")
     docs = {d.page_key: d for d in corpus.documents}
     if len(docs) != len(corpus.documents) or set(docs) != {p.key for p in capture.spec.pages}:
         raise ValueError("Document inventory mismatch")
@@ -622,7 +641,7 @@ def publish(
                             snapshot_pages.insert().values(
                                 snapshot_id=corpus.snapshot_id,
                                 page_key=c.page_key,
-                                library_slug="airflow",
+                                library_slug=capture.spec.library.slug,
                                 capture_id=c.id,
                                 outcome="succeeded",
                                 position=position,
@@ -714,7 +733,13 @@ def read_published(snapshot_id: str, *, database_url: str) -> Corpus:
 
 
 def record_capture_failure(
-    run_id: str, started_at: str, failures: tuple[CaptureFailure, ...], *, database_url: str
+    run_id: str,
+    started_at: str,
+    failures: tuple[CaptureFailure, ...],
+    *,
+    database_url: str,
+    library_slug: str = "airflow",
+    package_name: str | None = None,
 ) -> None:
     if not failures or any(f.run_id != run_id or f.attempt < 1 for f in failures):
         raise ValueError("Failure audit requires matching run IDs and positive attempts")
@@ -722,7 +747,13 @@ def record_capture_failure(
     try:
         with engine.begin() as conn:
             _insert_compare(
-                conn, libraries, {"library_slug": "airflow", "package_name": "apache-airflow"}
+                conn,
+                libraries,
+                {
+                    "library_slug": library_slug,
+                    "package_name": package_name
+                    or ("apache-airflow" if library_slug == "airflow" else library_slug),
+                },
             )
             _insert_compare(
                 conn,
@@ -738,7 +769,9 @@ def record_capture_failure(
                 ),
             )
             for position, failure in enumerate(failures):
-                _insert_compare(conn, fetches, _failure_values(failure, position))
+                _insert_compare(
+                    conn, fetches, _failure_values(failure, position, library_slug=library_slug)
+                )
     finally:
         engine.dispose()
 

@@ -1,0 +1,80 @@
+schema_version = 1
+
+[library]
+slug = "scrapy"
+package_name = "Scrapy"
+name = "Scrapy"
+description = "Python framework for crawling websites and extracting structured data. Official release-series documentation at /en/2.19/ reports Scrapy 2.19.0 in page titles, observed 2026-10-20 UTC. The patch-specific /en/2.19.0/ path returns 404; the 2.19 series URL is not an immutable patch archive."
+category = "Web crawling and extraction"
+capability_tags = ["crawling", "spiders", "selectors", "item-pipelines", "feed-exports"]
+version = "2.19"
+official_url = "https://docs.scrapy.org/en/2.19/"
+license_name = "BSD-3-Clause"
+license_url = "https://github.com/scrapy/scrapy/blob/2.19.0/LICENSE"
+license_evidence = "Verified 2026-10-20 UTC. The official 2.19.0 repository LICENSE permits redistribution with copyright, conditions and disclaimer retained, and prohibits endorsement without permission. The same tagged repository contains docs/intro and docs/topics sources. Documentation footer credits Scrapy developers. robots.txt permits /en/2.19/ and its static resources; /en/stable/ is disallowed and is not used."
+attribution = "Scrapy documentation. Copyright Scrapy developers. BSD-3-Clause. Retain the copyright notice, license conditions and disclaimer when redistributing excerpts."
+
+[profile]
+name = "scrapy-sphinx-v1"
+article_selector = 'div[role="main"] [itemprop="articleBody"]'
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".viewcode-link", ".copybtn", ".scrapy-copy-as-markdown"]
+resource_origins = ["https://docs.scrapy.org"]
+resource_path_prefixes = ["/en/2.19/_static/", "/en/2.19/_images/"]
+readiness_timeout_ms = 20000
+
+[capture]
+user_agent = "LibLens/0.1 (Scrapy documentation research; bounded manifest capture)"
+locale = "en-US"
+timezone = "UTC"
+viewport_width = 1440
+viewport_height = 1000
+navigation_timeout_ms = 30000
+max_attempts = 3
+request_interval_seconds = 0.2
+max_retry_after_seconds = 30
+
+[transform]
+version = "docs-v1"
+target_words = 350
+
+[[pages]]
+key = "overview"
+path = "intro/overview.html"
+purpose = "Framework overview and a complete example spider"
+expected_markers = ["Scrapy at a glance", "Walk-through of an example spider"]
+expect_code = true
+
+[[pages]]
+key = "tutorial"
+path = "intro/tutorial.html"
+purpose = "Getting started with a project, spider and exported results"
+expected_markers = ["Scrapy Tutorial", "Creating a project", "scrapy startproject tutorial"]
+expect_code = true
+
+[[pages]]
+key = "spiders"
+path = "topics/spiders.html"
+purpose = "Spider lifecycle and crawling behavior"
+expected_markers = ["Spiders", "scrapy.Spider"]
+expect_code = true
+
+[[pages]]
+key = "selectors"
+path = "topics/selectors.html"
+purpose = "CSS and XPath selection and extraction"
+expected_markers = ["Selectors", "XPath", "CSS"]
+expect_code = true
+
+[[pages]]
+key = "item-pipelines"
+path = "topics/item-pipeline.html"
+purpose = "Validation, cleaning and persistence of extracted items"
+expected_markers = ["Item Pipeline", "process_item"]
+expect_code = true
+
+[[pages]]
+key = "feed-exports"
+path = "topics/feed-exports.html"
+purpose = "Export formats and storage backends"
+expected_markers = ["Feed exports", "Serialization formats", "Storage backends"]
+expect_code = true

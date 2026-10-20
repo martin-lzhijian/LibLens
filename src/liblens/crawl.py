@@ -540,6 +540,8 @@ async def capture_sources(spec: SourceSpec, *, data_dir: Path) -> tuple[CaptureM
             canonical(
                 {
                     "run_id": run_id,
+                    "library": spec.library.slug,
+                    "selected_pages": len(spec.pages),
                     "started_at": started_at,
                     "finished_at": utc_now(),
                     "failures": [failure.model_dump(mode="json") for failure in failures],

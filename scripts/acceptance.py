@@ -19,12 +19,8 @@ from liblens.models import canonical, utc_now
 from liblens.verify import verify_snapshot
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Verify a live Airflow snapshot through replay and independent PostgreSQL import.")
-    parser.add_argument('--snapshot', required=True)
-    parser.add_argument('--data-dir', type=Path, default=Path('data'))
-    parser.add_argument('--database-url', default=DEFAULT_DATABASE_URL)
-    args = parser.parse_args()
+def verify_one(*, snapshot_id: str, data_dir: Path, database_url: str) -> dict:
+    args = argparse.Namespace(snapshot=snapshot_id, data_dir=data_dir, database_url=database_url)
     run_id = str(uuid4())
     report = {'run_id': run_id, 'started_at': utc_now(), 'snapshot_id': args.snapshot, 'checks': [], 'ok': False}
     started = perf_counter()
@@ -34,6 +30,8 @@ def main() -> int:
         report['initial_verification'] = initial
         bundle = args.data_dir / 'bundles' / args.snapshot
         corpus = load_bundle(bundle)
+        report['library'] = corpus.manifest.capture.spec.library.slug
+        report['scope'] = corpus.manifest.scope
         capture_path = args.data_dir / 'acceptance' / run_id / 'capture.json'
         atomic_write(capture_path, canonical(corpus.manifest.capture) + b'\n')
         original_socket = socket.socket
@@ -68,6 +66,7 @@ def main() -> int:
             futures = [pool.submit(import_bundle, bundle=bundle, data_dir=second_data, database_url=second_url) for _ in range(2)]
             imports = [future.result() for future in futures]
         assert all(value['snapshot_id'] == args.snapshot for value in imports)
+        assert sorted(value['outcome'] for value in imports) == ['already_present', 'published']
         report['concurrent_imports'] = imports
         left = export_snapshot(snapshot_id=args.snapshot, database_url=args.database_url, data_dir=args.data_dir, out=args.data_dir / 'acceptance' / run_id / 'export-primary')
         right = export_snapshot(snapshot_id=args.snapshot, database_url=second_url, data_dir=second_data, out=args.data_dir / 'acceptance' / run_id / 'export-secondary')
@@ -87,8 +86,28 @@ def main() -> int:
     path = args.data_dir / 'reports' / f'acceptance-{run_id}.json'
     report['report_path'] = str(path)
     atomic_write(path, canonical(report) + b'\n')
-    print(json.dumps(report, indent=2, ensure_ascii=False))
-    return 0 if report['ok'] else 1
+    return report
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description='Verify explicit library snapshots through offline replay and independent PostgreSQL import.')
+    parser.add_argument('--snapshot', required=True, action='append', help='Explicit snapshot ID. Repeat once per library.')
+    parser.add_argument('--data-dir', type=Path, default=Path('data'))
+    parser.add_argument('--database-url', default=DEFAULT_DATABASE_URL)
+    args = parser.parse_args()
+    reports = [verify_one(snapshot_id=snapshot, data_dir=args.data_dir, database_url=args.database_url) for snapshot in args.snapshot]
+    libraries = [report.get('library') for report in reports]
+    summary = {
+        'run_id': str(uuid4()),
+        'ok': all(report['ok'] for report in reports) and len(set(libraries)) == len(libraries),
+        'snapshots': {report['library']: report['snapshot_id'] for report in reports if report.get('library')},
+        'reports': reports,
+    }
+    path = args.data_dir / 'reports' / f"acceptance-summary-{summary['run_id']}.json"
+    summary['report_path'] = str(path)
+    atomic_write(path, canonical(summary) + b'\n')
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    return 0 if summary['ok'] else 1
 
 
 if __name__ == '__main__':
