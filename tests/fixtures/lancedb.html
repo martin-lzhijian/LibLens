@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- Reduced rendered DOM captured 2026-10-20 UTC from https://docs.lancedb.com/quickstart. Presentational classes, style attributes, SVG, scrollbar layers and unrelated sections omitted. Original tab IDs, labels, content containers and code text retained. Copyright LanceDB contributors. Apache License 2.0, https://github.com/lancedb/lancedb/blob/main/LICENSE. -->
+<html><body><div id="content-area">
+<h1 id="page-title">Quickstart</h1><div id="content">
+<h3 id="connect-via-local-directory-path"><div><a aria-label="Navigate to header" href="#connect-via-local-directory-path">​</a></div><span>Connect via local directory path</span></h3>
+<div class="code-group" data-activation-direction="none" data-orientation="horizontal"><div data-component-part="code-group-tab-bar"><div role="presentation"><div data-component-part="scroll-area-viewport"><div data-component-part="scroll-area-content" role="presentation"><div aria-label="Code examples" data-orientation="horizontal" role="tablist"><button aria-controls="base-ui-_r_em_" aria-disabled="false" aria-selected="true" id="base-ui-_r_ee_" role="tab" type="button"><div>Python (sync)</div></button><button aria-controls="base-ui-_r_eo_" aria-disabled="false" aria-selected="false" id="base-ui-_r_ef_" role="tab" type="button"><div>Python (async)</div></button><button aria-controls="base-ui-_r_eq_" aria-disabled="false" aria-selected="false" id="base-ui-_r_eg_" role="tab" type="button"><div>TypeScript</div></button><button aria-controls="base-ui-_r_es_" aria-disabled="false" aria-selected="false" id="base-ui-_r_eh_" role="tab" type="button"><div>Rust</div></button></div></div></div></div></div><div>
+<div aria-labelledby="base-ui-_r_ee_" data-index="0" id="base-ui-_r_em_" role="tabpanel"><div data-component-part="code-block-root" role="presentation"><div data-component-part="scroll-area-viewport"><div data-component-part="scroll-area-content" role="presentation"><div data-component-part="code-group-tab-content"><pre class="shiki shiki-themes vitesse-light catppuccin-mocha"><code><span class="line"><span>import</span><span> lancedb</span></span>
+<span class="line"></span>
+<span class="line"><span>uri </span><span>=</span><span> "</span><span>ex_lancedb</span><span>"</span></span>
+<span class="line"><span>db </span><span>=</span><span> lancedb</span><span>.</span><span>connect</span><span>(</span><span>uri</span><span>)</span></span></code></pre></div></div></div></div></div>
+<div aria-labelledby="base-ui-_r_ef_" data-hidden="" data-index="1" hidden="" id="base-ui-_r_eo_" inert="" role="tabpanel"><div data-component-part="code-block-root" role="presentation"><div data-component-part="scroll-area-viewport"><div data-component-part="scroll-area-content" role="presentation"><div data-component-part="code-group-tab-content">import lancedb
+
+uri = "ex_lancedb"
+async_db = await lancedb.connect_async(uri)
+</div></div></div></div></div>
+<div aria-labelledby="base-ui-_r_eg_" data-hidden="" data-index="2" hidden="" id="base-ui-_r_eq_" inert="" role="tabpanel"><div data-component-part="code-block-root" role="presentation"><div data-component-part="scroll-area-viewport"><div data-component-part="scroll-area-content" role="presentation"><div data-component-part="code-group-tab-content">import * as lancedb from "@lancedb/lancedb";
+
+async function connectExample(uri: string) {
+  const db = await lancedb.connect(uri);
+  return db;
+}
+</div></div></div></div></div>
+<div aria-labelledby="base-ui-_r_eh_" data-hidden="" data-index="3" hidden="" id="base-ui-_r_es_" inert="" role="tabpanel"><div data-component-part="code-block-root" role="presentation"><div data-component-part="scroll-area-viewport"><div data-component-part="scroll-area-content" role="presentation"><div data-component-part="code-group-tab-content">use lancedb::connect;
+
+async fn connect_example(uri: &amp;str) {
+    let db = connect(uri).execute().await.unwrap();
+    let _ = db;
+}
+</div></div></div></div></div>
+</div></div>
+<h3 id="connect-to-lancedb-enterprise"><div><a aria-label="Navigate to header" href="#connect-to-lancedb-enterprise">​<div></div></a></div><span>Connect to LanceDB Enterprise</span></h3>
+<span data-as="p">If you’re using LanceDB Enterprise, you can connect to the remote database using the
+<code>db://</code> URI along with the API key, region, and cluster endpoint you received from the
+LanceDB team. Pass the cluster endpoint via <code>host_override</code> so the client routes
+requests to your deployment.</span>
+<h2 id="3-create-a-new-table"><div><a aria-label="Navigate to header" href="#3-create-a-new-table">​<div></div></a></div><span>3. Create a new table</span></h2>
+<span data-as="p">Let’s create a small table of characters from the kingdom of Camelot. Each row stores source text,
+metadata, structured fields, and a vector embedding in the same LanceDB table.</span>
+</div></div></body></html>

@@ -7,7 +7,7 @@ import pytest
 from pydantic import ValidationError
 from test_replay import fixture_capture
 
-from liblens import artifacts, ingestion, storage
+from liblens import artifacts, extract, ingestion, storage
 from liblens.artifacts import IntegrityError, load_bundle, write_bundle
 from liblens.models import CaptureManifest
 from liblens.verify import verify_snapshot
@@ -52,6 +52,58 @@ def test_verify_accepts_extraction_newline_normalization(tmp_path, monkeypatch, 
     monkeypatch.setattr(storage, 'db_counts', lambda *_, **__: {})
     report = verify_snapshot(snapshot_id=corpus.snapshot_id, database_url='unused', data_dir=tmp_path)
     assert report['ok'], report['failures']
+
+
+@pytest.mark.parametrize('newline', [b'\n', b'\r\n', b'\r'])
+def test_verify_accepts_editor_and_hidden_tab_code(tmp_path, monkeypatch, newline):
+    body = (
+        b'<div class="body" role="main"><h1>Tasks</h1><p>Relationships</p>'
+        b'<pre><h4>Editable Code</h4><div class="cm-content">'
+        b'<div class="cm-line">first()</div><div class="cm-line"><br></div>'
+        b'<div class="cm-line">    second()</div><div class="cm-line"><br></div>'
+        b'</div><button>Run</button></pre><div role="tabpanel" id="hidden" hidden>'
+        b'<div data-component-part="code-group-tab-content">\n\tthird()\n</div></div></div>'
+    ).replace(b'\n', newline)
+    capture = fixture_capture(tmp_path, body)
+    transform = capture.spec.transform.model_copy(update={'version': 'docs-v1'})
+    capture = capture.model_copy(update={'spec': capture.spec.model_copy(update={'transform': transform})})
+    corpus = ingestion.compile_capture(capture, tmp_path)
+    monkeypatch.setattr(storage, 'read_published', lambda *_, **__: corpus)
+    monkeypatch.setattr(storage, 'db_counts', lambda *_, **__: {})
+    report = verify_snapshot(snapshot_id=corpus.snapshot_id, database_url='unused', data_dir=tmp_path)
+    assert report['ok'], report['failures']
+    assert report['code_examples'][0]['code'] == 'first()\n\n    second()\n'
+
+
+@pytest.mark.parametrize('transform_version', ['airflow-v1', 'docs-v1'])
+def test_verify_checks_later_nested_code_independently(tmp_path, monkeypatch, transform_version):
+    body = (
+        b'<div class="body" role="main"><h1>Tasks</h1><p>Relationships</p>'
+        b'<pre>first()</pre><ul><li><pre>second()</pre></li></ul></div>'
+    )
+    capture = fixture_capture(tmp_path, body)
+    transform = capture.spec.transform.model_copy(update={'version': transform_version})
+    capture = capture.model_copy(update={'spec': capture.spec.model_copy(update={'transform': transform})})
+    real_extract = extract.extract_document
+
+    def broken_extract(*args, **kwargs):
+        document = real_extract(*args, **kwargs)
+
+        def corrupt(block):
+            return block.model_copy(update={
+                'text': 'second() corrupted' if block.text == 'second()' else block.text,
+                'children': tuple(corrupt(child) for child in block.children),
+            })
+
+        return document.model_copy(update={'blocks': tuple(corrupt(block) for block in document.blocks)})
+
+    monkeypatch.setattr(extract, 'extract_document', broken_extract)
+    corpus = ingestion.compile_capture(capture, tmp_path)
+    monkeypatch.setattr(storage, 'read_published', lambda *_, **__: corpus)
+    monkeypatch.setattr(storage, 'db_counts', lambda *_, **__: {})
+    report = verify_snapshot(snapshot_id=corpus.snapshot_id, database_url='unused', data_dir=tmp_path)
+    assert not report['ok']
+    assert report['failures'] == ['IntegrityError: Code differs from saved source in tasks']
 
 
 def test_successful_bundle_race_cleans_only_own_staging(tmp_path, monkeypatch):

@@ -40,8 +40,9 @@ from liblens.models import (
 )
 
 
-def insert_staged(conn, corpus):
-    storage._source_rows(conn, corpus.manifest.capture)
+def insert_staged(conn, corpus, *, include_source=True):
+    if include_source:
+        storage._source_rows(conn, corpus.manifest.capture)
     sid = corpus.snapshot_id
     conn.execute(
         storage.snapshots.insert().values(
@@ -60,7 +61,7 @@ def insert_staged(conn, corpus):
             storage.snapshot_pages.insert().values(
                 snapshot_id=sid,
                 page_key=cap.page_key,
-                library_slug="airflow",
+                library_slug=corpus.manifest.capture.spec.library.slug,
                 capture_id=cap.id,
                 position=position,
             )
@@ -309,7 +310,7 @@ def database_url(monkeypatch):
     return database_url_fixture(monkeypatch)
 
 
-def database_url_fixture(monkeypatch):
+def database_url_fixture(monkeypatch, revision="head"):
     base = sa.engine.make_url(os.environ.get("LIBLENS_TEST_DATABASE_URL", DEFAULT_URL))
     name = "liblens_test_" + uuid4().hex
     admin = sa.create_engine(base.set(database="postgres"), isolation_level="AUTOCOMMIT")
@@ -321,14 +322,19 @@ def database_url_fixture(monkeypatch):
     url = base.set(database=name).render_as_string(hide_password=False)
     monkeypatch.setenv("DATABASE_URL", url)
     config = Config(str(ROOT / "alembic.ini"))
-    command.upgrade(config, "head")
+    if revision is not None:
+        command.upgrade(config, revision)
     print(f"Retained isolated PostgreSQL test database {name}")
     return url
 
 
-def make_corpus(data_dir: Path, *, suffix: str = "", run_id: str | None = None) -> Corpus:
+def make_corpus(
+    data_dir: Path, *, suffix: str = "", run_id: str | None = None, library_slug: str = "airflow"
+) -> Corpus:
     run_id = run_id or str(uuid4())
     library = LibrarySpec(
+        slug=library_slug,
+        package_name="apache-airflow" if library_slug == "airflow" else library_slug,
         name="Apache Airflow",
         description="Workflow orchestration",
         category="orchestration",
@@ -402,7 +408,7 @@ def make_corpus(data_dir: Path, *, suffix: str = "", run_id: str | None = None) 
         doc_id = identify(
             "document-v1",
             {
-                "library": "airflow",
+                "library": library_slug,
                 "page": page.key,
                 "url": capture.final_url,
                 "content_hash": content_hash,
@@ -412,6 +418,7 @@ def make_corpus(data_dir: Path, *, suffix: str = "", run_id: str | None = None) 
         docs.append(
             Document(
                 id=doc_id,
+                library_slug=library_slug,
                 page_key=page.key,
                 capture_id=capture.id,
                 source_url=capture.requested_url,
@@ -483,11 +490,13 @@ def make_corpus(data_dir: Path, *, suffix: str = "", run_id: str | None = None) 
         )
         for name in sorted(records)
     )
-    corpus = Corpus(
-        manifest=SnapshotManifest(capture=capture_manifest, transform=spec.transform, files=files),
-        documents=docs,
-        passages=chunks,
+    manifest = SnapshotManifest(
+        capture=capture_manifest,
+        transform=spec.transform,
+        files=files,
+        scope="airflow-only" if library_slug == "airflow" else "single-library",
     )
+    corpus = Corpus(manifest=manifest, documents=docs, passages=chunks)
     write_bundle(corpus, data_dir, data_dir / "bundles")
     return corpus
 
@@ -633,7 +642,8 @@ def test_immutable_conflict_is_compared(database_url, tmp_path):
     engine.dispose()
 
 
-def test_failed_capture_audit_is_idempotent_and_immutable(database_url):
+@pytest.mark.parametrize("library_slug", ["airflow", "scrapy", "pymupdf", "lancedb", "spacy"])
+def test_failed_capture_audit_is_idempotent_and_immutable(database_url, library_slug):
     run_id = str(uuid4())
     failures = (
         CaptureFailure(
@@ -647,9 +657,11 @@ def test_failed_capture_audit_is_idempotent_and_immutable(database_url):
         ),
     )
     for _ in range(2):
-        storage.record_capture_failure(run_id, STAMP, failures, database_url=database_url)
+        kwargs = {} if library_slug == "airflow" else {"library_slug": library_slug}
+        storage.record_capture_failure(run_id, STAMP, failures, database_url=database_url, **kwargs)
     engine = sa.create_engine(database_url)
     with engine.connect() as conn:
+        assert conn.execute(sa.select(storage.fetches.c.library_slug)).scalar_one() == library_slug
         assert conn.execute(sa.select(storage.ingestion_runs.c.outcome)).scalar_one() == "failed"
         assert (
             conn.execute(sa.select(sa.func.count()).select_from(storage.fetches)).scalar_one() == 1
@@ -691,14 +703,9 @@ def test_published_graph_immutability(database_url, tmp_path):
     assert storage.read_published(corpus.snapshot_id, database_url=database_url) == corpus
 
 
-def test_direct_sql_rejects_staging_and_airflow_escape(database_url, tmp_path):
+def test_direct_sql_rejects_staging(database_url, tmp_path):
     corpus = make_corpus(tmp_path)
     engine = sa.create_engine(database_url)
-    with pytest.raises(DBAPIError):
-        with engine.begin() as conn:
-            conn.execute(
-                storage.libraries.insert().values(library_slug="other", package_name="other")
-            )
     with pytest.raises(DBAPIError, match="staging snapshot cannot commit"):
         with engine.begin() as conn:
             storage._source_rows(conn, corpus.manifest.capture)

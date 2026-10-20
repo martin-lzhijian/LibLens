@@ -68,7 +68,7 @@ def extract(body, *, variants=None, interactions=(), transform=TRANSFORM, captur
         browser=BrowserEvidence(playwright_version="fixture", chromium_version="fixture"),
         artifacts=tuple(artifacts),
     )
-    return extract_document(page, capture, rendered, PROFILE, transform)
+    return extract_document(page, capture, rendered, PROFILE, transform, library_slug="airflow")
 
 
 def descendants(blocks):

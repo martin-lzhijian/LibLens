@@ -1,0 +1,20 @@
+<!doctype html>
+<html><head><title>Tasks — Airflow 3.3.2 Documentation</title></head><body>
+<nav>GLOBAL NAVIGATION MUST NOT SURVIVE</nav>
+<main role="main"><div class="body" role="main">
+<div id="search-modal" class="search-modal">SEARCH CHROME MUST NOT SURVIVE</div>
+<section id="tasks"><h1>Tasks<a class="headerlink" href="#tasks">¶</a></h1>
+<p>A task executes work. Unicode stays intact: café, Δ, 中文. Read <a href="dags.html#task-dependencies">dependencies</a>.</p>
+<section id="relationships"><h2>Relationships</h2><p>Upstream tasks precede downstream tasks.</p>
+<ul><li>First task<ul><li>Nested detail</li></ul></li><li>Second task</li></ul>
+<div class="admonition note"><p class="admonition-title">Note</p><p>Retries are bounded.</p></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span>def execute():</span>
+    message = "hello"
+    return message
+</pre></div></div>
+<table><thead><tr><th>State</th><th>Meaning</th></tr></thead><tbody><tr><td>queued</td><td>Waiting</td></tr><tr><td>success</td><td>Finished</td></tr></tbody></table>
+<dl class="py function"><dt id="execute">execute(value: str) → str</dt><dd><p>Execute one value.</p><dl><dt>Parameters</dt><dd>value: input text</dd></dl></dd></dl>
+</section></section>
+<section id="sibling"><h2>Sibling section</h2><p>This sibling section must not be dropped.</p></section>
+<div class="pager">NEXT PAGE MUST NOT SURVIVE</div>
+</div></main><footer>FOOTER MUST NOT SURVIVE</footer></body></html>
