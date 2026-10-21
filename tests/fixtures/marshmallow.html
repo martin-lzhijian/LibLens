@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Custom fields - marshmallow 3.26.2 documentation</title></head>
+<body>
+<!--
+Representative excerpt from the official Custom fields page, fetched 2026-10-21 UTC.
+Source: https://marshmallow.readthedocs.io/en/3.x-line/custom_fields.html
+The rolling maintenance page reported 3.26.2. This fixture is not a browser capture.
+Sections were omitted and syntax-highlighting spans simplified. Code text is unchanged.
+License: https://marshmallow.readthedocs.io/en/3.x-line/license.html
+
+Copyright Steven Loria and contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->
+<article role="main" id="furo-main-content">
+<section id="custom-fields">
+<h1>Custom fields<a class="headerlink" href="#custom-fields" title="Link to this heading">¶</a></h1>
+<p>There are three ways to create a custom-formatted field for a <a class="reference internal" href="top_level.html#marshmallow.Schema" title="marshmallow.Schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Schema</span></code></a>:</p>
+<ul class="simple">
+<li><p>Create a custom <a class="reference internal" href="marshmallow.fields.html#marshmallow.fields.Field" title="marshmallow.fields.Field"><code class="xref py py-class docutils literal notranslate"><span class="pre">Field</span></code></a> class</p></li>
+<li><p>Use a <a class="reference internal" href="marshmallow.fields.html#marshmallow.fields.Method" title="marshmallow.fields.Method"><code class="xref py py-class docutils literal notranslate"><span class="pre">Method</span></code></a> field</p></li>
+<li><p>Use a <a class="reference internal" href="marshmallow.fields.html#marshmallow.fields.Function" title="marshmallow.fields.Function"><code class="xref py py-class docutils literal notranslate"><span class="pre">Function</span></code></a> field</p></li>
+</ul>
+<p>The method you choose will depend on the manner in which you intend to reuse the field.</p>
+<section id="creating-a-field-class">
+<h2>Creating a field class<a class="headerlink" href="#creating-a-field-class" title="Link to this heading">¶</a></h2>
+<p>To create a custom field class, create a subclass of <a class="reference internal" href="marshmallow.fields.html#marshmallow.fields.Field" title="marshmallow.fields.Field"><code class="xref py py-class docutils literal notranslate"><span class="pre">marshmallow.fields.Field</span></code></a> and implement its <code class="xref py py-meth docutils literal notranslate"><span class="pre">_serialize</span></code> and/or <code class="xref py py-meth docutils literal notranslate"><span class="pre">_deserialize</span></code> methods.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span> marshmallow <span class="kn">import</span> fields, ValidationError
+
+
+class PinCode(fields.Field):
+    """Field that serializes to a string of numbers and deserializes
+    to a list of numbers.
+    """
+
+    def _serialize(self, value, attr, obj, **kwargs):
+        if value is None:
+            return ""
+        return "".join(str(d) for d in value)
+
+    def _deserialize(self, value, attr, data, **kwargs):
+        try:
+            return [int(c) for c in value]
+        except ValueError as error:
+            raise ValidationError("Pin codes must contain only digits.") from error
+
+
+class UserSchema(Schema):
+    name = fields.String()
+    email = fields.String()
+    created_at = fields.DateTime()
+    pin_code = PinCode()
+</pre></div></div>
+</section>
+<section id="customizing-error-messages">
+<h2>Customizing error messages<a class="headerlink" href="#customizing-error-messages" title="Link to this heading">¶</a></h2>
+<p>Validation error messages for fields can be configured at the class or instance level.</p>
+<p>At the class level, default error messages are defined as a mapping from error codes to error messages.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span> marshmallow <span class="kn">import</span> fields
+
+
+class MyDate(fields.Date):
+    default_error_messages = {"invalid": "Please provide a valid date."}
+</pre></div></div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>A <code class="xref py py-obj docutils literal notranslate"><span class="pre">Field's</span></code> <code class="docutils literal notranslate"><span class="pre">default_error_messages</span></code> dictionary gets merged with its parent classes’ <code class="docutils literal notranslate"><span class="pre">default_error_messages</span></code> dictionaries.</p>
+</div>
+<p>Error messages can also be passed to a <code class="xref py py-obj docutils literal notranslate"><span class="pre">Field's</span></code> constructor.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span> marshmallow <span class="kn">import</span> Schema, fields
+
+
+class UserSchema(Schema):
+    name = fields.Str(
+        required=True, error_messages={"required": "Please provide a name."}
+    )
+</pre></div></div>
+</section>
+</section>
+</article>
+</body>
+</html>

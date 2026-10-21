@@ -18,6 +18,7 @@ SOURCE_FILES = {
     "pymupdf": "pymupdf.toml",
     "lancedb": "lancedb.toml",
     "spacy": "spacy.toml",
+    "marshmallow": "marshmallow.toml",
 }
 OFFICIAL_ROOTS = {
     "airflow": ("airflow.apache.org", "/docs/apache-airflow/"),
@@ -25,6 +26,7 @@ OFFICIAL_ROOTS = {
     "pymupdf": ("pymupdf.readthedocs.io", "/en/"),
     "lancedb": ("docs.lancedb.com", "/"),
     "spacy": ("spacy.io", "/"),
+    "marshmallow": ("marshmallow.readthedocs.io", "/en/"),
 }
 
 

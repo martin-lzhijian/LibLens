@@ -1,0 +1,99 @@
+schema_version = 1
+
+[library]
+slug = "marshmallow"
+package_name = "marshmallow"
+name = "Marshmallow"
+description = "Python library for object serialization, deserialization and validation with schemas. Official rolling maintenance documentation at /en/3.x-line/ reports 3.26.2 in page titles and _static/documentation_options.js, researched 2026-10-21 UTC. This URL is not an immutable release archive. Capture timestamps and saved bytes are recorded separately by each capture run."
+category = "Serialization and validation"
+capability_tags = ["serialization", "deserialization", "validation", "schemas", "nested-data", "custom-fields"]
+version = "rolling-2026-10-21"
+official_url = "https://marshmallow.readthedocs.io/en/3.x-line/"
+license_name = "MIT"
+license_url = "https://marshmallow.readthedocs.io/en/3.x-line/license.html"
+license_evidence = "Researched 2026-10-21 UTC. The official license page and the 3.26.2 repository LICENSE cover software and associated documentation files under MIT; docs/license.rst includes that LICENSE. Copyright Steven Loria and contributors. Retain the copyright and permission notices. Research checked six inventory pages with HTTP 200 and no redirects, and robots.txt allowed all. These are research observations, not evidence of a completed capture; each capture manifest records its own responses, rendered bytes and robots evidence."
+attribution = """Marshmallow documentation. Copyright Steven Loria and contributors. MIT License.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+"""
+
+[profile]
+name = "marshmallow-sphinx-v1"
+article_selector = 'article[role="main"]'
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".viewcode-link", ".copybtn"]
+resource_origins = ["https://marshmallow.readthedocs.io"]
+resource_path_prefixes = ["/en/3.x-line/_static/"]
+readiness_timeout_ms = 20000
+
+[capture]
+user_agent = "LibLens/0.1 (Marshmallow documentation research; bounded manifest capture)"
+locale = "en-US"
+timezone = "UTC"
+viewport_width = 1440
+viewport_height = 1000
+navigation_timeout_ms = 30000
+max_attempts = 3
+request_interval_seconds = 0.2
+max_retry_after_seconds = 30
+
+[transform]
+version = "docs-v1"
+target_words = 350
+
+[[pages]]
+key = "quickstart"
+path = "quickstart.html"
+purpose = "Schema declarations, serialization, deserialization and unknown field handling"
+expected_markers = ["Quickstart", "Declaring schemas", "Handling unknown fields"]
+expect_code = true
+
+[[pages]]
+key = "nesting"
+path = "nesting.html"
+purpose = "Nested schemas, bidirectional relationships and partial loading"
+expected_markers = ["Nesting schemas", "Two-way nesting", "Partial loading"]
+expect_code = true
+
+[[pages]]
+key = "custom-fields"
+path = "custom_fields.html"
+purpose = "Custom field classes and validation error messages"
+expected_markers = ["Custom fields", "Creating a field class", "Customizing error messages"]
+expect_code = true
+
+[[pages]]
+key = "processing-hooks"
+path = "extending/pre_and_post_processing_methods.html"
+purpose = "Pre-processing and post-processing decorators and invocation order"
+expected_markers = ["Pre-processing and post-processing methods", "Decorator API", "Pre-/post-processor invocation order"]
+expect_code = true
+
+[[pages]]
+key = "schema-validation"
+path = "extending/schema_validation.html"
+purpose = "Schema-level validation and field-specific errors"
+expected_markers = ["Schema-level validation", "Storing errors on specific fields", "validates_schema"]
+expect_code = true
+
+[[pages]]
+key = "package-json"
+path = "examples/validating_package_json.html"
+purpose = "Complete package.json validation example"
+expected_markers = ["Validating package.json", "PackageSchema", "devDependencies"]
+expect_code = true

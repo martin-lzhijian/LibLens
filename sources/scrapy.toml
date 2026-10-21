@@ -5,7 +5,8 @@ slug = "scrapy"
 package_name = "Scrapy"
 name = "Scrapy"
 description = "Python framework for crawling websites and extracting structured data. Official release-series documentation at /en/2.19/ reports Scrapy 2.19.0 in page titles, observed 2026-10-20 UTC. The patch-specific /en/2.19.0/ path returns 404; the 2.19 series URL is not an immutable patch archive."
-category = "Web crawling and extraction"
+# Project classification for HTTP/networking tasks; capability tags retain the crawling role.
+category = "HTTP and networking"
 capability_tags = ["crawling", "spiders", "selectors", "item-pipelines", "feed-exports"]
 version = "2.19"
 official_url = "https://docs.scrapy.org/en/2.19/"
