@@ -23,7 +23,7 @@ from liblens.ingestion import (
     rebuild,
 )
 from liblens.models import SOURCE_FILES, canonical, load_sources, utc_now
-from liblens.search import CATEGORIES, BM25Config, SearchQuery
+from liblens.search import CATEGORIES, BM25Config, RRFConfig, SearchQuery
 
 
 def parser() -> argparse.ArgumentParser:
@@ -46,18 +46,25 @@ def parser() -> argparse.ArgumentParser:
             command.add_argument("--out", type=Path, required=True)
         if name in {"import", "export", "verify", "ingest"}:
             command.add_argument("--database-url", default=os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL))
-    search = commands.add_parser("search", help="Rank libraries with BM25 passage evidence.")
+    search = commands.add_parser("search", help="Rank libraries with passage evidence.")
+    search.add_argument("--mode", choices=("bm25", "semantic", "hybrid"), default="bm25")
+    search.add_argument("--rrf-k", type=int, default=60)
     search.add_argument("--query", required=True)
     search.add_argument("--category", choices=CATEGORIES)
     search.add_argument("--top-k", type=int, default=10)
     search.add_argument("--evidence-k", type=int, default=3)
     search.add_argument("--k1", type=float, default=1.2)
     search.add_argument("--b", type=float, default=0.75)
-    search.add_argument("--source", choices=("bundles", "database"), default="bundles")
-    search.add_argument("--data-dir", type=Path, default=Path("data"))
-    search.add_argument("--bundle-dir", type=Path)
-    search.add_argument("--snapshot", action="append", help="Exact snapshot digest. Repeat for each library.")
-    search.add_argument("--database-url", default=os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL))
+    prepare = commands.add_parser("prepare-embeddings", help="Prepare cached passage vectors using local pinned BGE weights.")
+    for command in (search, prepare):
+        command.add_argument("--source", choices=("bundles", "database"), default="bundles")
+        command.add_argument("--data-dir", type=Path, default=Path("data"))
+        command.add_argument("--bundle-dir", type=Path)
+        command.add_argument("--snapshot", action="append", required=command is prepare,
+                             help="Exact snapshot digest. Repeat for each library.")
+        command.add_argument("--database-url", default=os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL))
+        command.add_argument("--model-cache", type=Path, default=Path("data/models"))
+        command.add_argument("--embedding-cache", type=Path, default=Path("data/embeddings"))
     return root
 
 
@@ -70,6 +77,15 @@ def search_inputs(args, command_parser: argparse.ArgumentParser) -> tuple[Search
             f"--{item['loc'][0].replace('_', '-')}: {item['msg']}" for item in error.errors()
         )
         command_parser.error(detail)
+    try:
+        RRFConfig(k=args.rrf_k)
+    except ValidationError:
+        command_parser.error("--rrf-k must be a nonnegative integer")
+    validate_selection(args, command_parser)
+    return query, scoring
+
+
+def validate_selection(args, command_parser):
     if args.snapshot is not None:
         if any(re.fullmatch(r"[0-9a-f]{64}", value) is None for value in args.snapshot):
             command_parser.error("--snapshot must be a lowercase SHA256 digest")
@@ -77,7 +93,6 @@ def search_inputs(args, command_parser: argparse.ArgumentParser) -> tuple[Search
             command_parser.error("--snapshot must not contain duplicate IDs")
     if args.source == "database" and args.bundle_dir is not None:
         command_parser.error("--bundle-dir requires --source bundles")
-    return query, scoring
 
 
 def search_error(error: Exception, args) -> str:
@@ -98,13 +113,13 @@ def search_error(error: Exception, args) -> str:
     return detail
 
 
-def run_search(args, query: SearchQuery, scoring: BM25Config) -> int:
+def run_search(args, query: SearchQuery | None = None, scoring: BM25Config | None = None) -> int:
     from liblens.corpus_selection import load_bundle_corpora, load_database_corpora
     from liblens.lexical import LexicalIndex
 
     started = perf_counter()
     report = {
-        "run_id": str(uuid4()), "operation": "search", "scope": "multi-library",
+        "run_id": str(uuid4()), "operation": args.command, "scope": "multi-library",
         "source": args.source, "started_at": utc_now(),
     }
     exit_code = 0
@@ -114,8 +129,43 @@ def run_search(args, query: SearchQuery, scoring: BM25Config) -> int:
             corpora = load_bundle_corpora(args.bundle_dir or args.data_dir / "bundles", snapshot_ids=snapshots)
         else:
             corpora = load_database_corpora(database_url=args.database_url, snapshot_ids=snapshots)
-        response = LexicalIndex(corpora).search(query, scoring=scoring)
-        report["result"] = response.model_dump(mode="json")
+        if args.command == "prepare-embeddings":
+            from liblens.embedding_cache import prepare_embeddings
+            from liblens.embeddings import BGEEncoder
+
+            prepared = prepare_embeddings(corpora, cache_dir=args.embedding_cache,
+                                          encoder=BGEEncoder(model_cache_dir=args.model_cache))
+            report["result"] = {
+                "snapshot_ids": [manifest.snapshot_id for manifest in prepared.manifests],
+                "embedding_config": prepared.config.model_dump(mode="json"),
+                "manifests": [manifest.model_dump(mode="json") for manifest in prepared.manifests],
+                "embedding_cache": str(args.embedding_cache),
+            }
+        else:
+            if args.mode == "bm25":
+                response = LexicalIndex(corpora).search(query, scoring=scoring)
+            else:
+                from liblens.embedding_cache import load_semantic_index
+                from liblens.embeddings import BGEEncoder
+                from liblens.hybrid import HybridIndex
+
+                encoder = BGEEncoder(model_cache_dir=args.model_cache)
+                try:
+                    semantic = load_semantic_index(corpora, cache_dir=args.embedding_cache, encoder=encoder)
+                except FileNotFoundError as error:
+                    raise RuntimeError(
+                        "Prepared passage embeddings are missing. Run liblens prepare-embeddings "
+                        "with the same snapshots and --embedding-cache first."
+                    ) from error
+                if args.mode == "semantic":
+                    response = semantic.search(query)
+                else:
+                    response = HybridIndex(LexicalIndex(corpora), semantic).search(
+                        query, scoring=scoring, rrf=RRFConfig(k=args.rrf_k),
+                    )
+                report["embedding_config"] = encoder.config.model_dump(mode="json")
+            report["mode"] = args.mode
+            report["result"] = response.model_dump(mode="json")
         report["outcome"] = "succeeded"
     except Exception as error:
         report["outcome"] = "failed"
@@ -155,6 +205,9 @@ def selected_spec(args):
 def main() -> int:
     command_parser = parser()
     args = command_parser.parse_args()
+    if args.command == "prepare-embeddings":
+        validate_selection(args, command_parser)
+        return run_search(args)
     if args.command == "search":
         query, scoring = search_inputs(args, command_parser)
         return run_search(args, query, scoring)

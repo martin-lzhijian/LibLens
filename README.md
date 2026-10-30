@@ -213,9 +213,9 @@ print(response.ranking())
 
 For a fixed corpus, pass `snapshot_ids=("<snapshot-id>", ...)` to the loader. `load_database_corpora(database_url=..., snapshot_ids=...)` provides the same corpus interface for published snapshots.
 
-### Semantic and hybrid retrieval from Python
+### Semantic and hybrid retrieval
 
-The Python interfaces support local BGE embeddings and RRF hybrid retrieval. The search CLI and evaluation runner still use BM25; their integration is a later phase.
+The CLI and Python evaluation workflow support BM25, local BGE semantic retrieval, and RRF hybrid retrieval. `liblens search` defaults to BM25 and does not require semantic dependencies. Existing BM25 options, evidence, and scoring remain unchanged.
 
 Install the optional, locked CPU dependencies, then prepare the model once with network access:
 
@@ -226,7 +226,29 @@ uv run --extra semantic python -c "from liblens.embeddings import prepare_bge_mo
 
 The encoder pins [`BAAI/bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5) to revision `5c38ec7c405ec4b44b94cc5a9bb96e735b38267a`. Model files live in `data/models/`; the safetensors weights are approximately 133 MB, plus small configuration/tokenizer files. `BGEEncoder` always loads local files only. Missing weights fail with preparation instructions, without retrying online.
 
-Prepare passage embeddings for an explicit frozen snapshot selection, then reuse them for queries:
+Prepare passage embeddings explicitly after the model setup above. For the local PyMuPDF corpus, run from the repository root in Bash:
+
+```bash
+snapshot=085f8aa4524832d245c04af7a6744b3d2fba2b585eb880e893e35a6589ba52e0
+.venv/bin/liblens prepare-embeddings --snapshot "$snapshot" \
+  --bundle-dir data/bundles --model-cache data/models --embedding-cache data/embeddings
+
+.venv/bin/liblens search --mode semantic --snapshot "$snapshot" \
+  --query "extract tables from PDF" --model-cache data/models --embedding-cache data/embeddings
+
+.venv/bin/liblens search --mode hybrid --snapshot "$snapshot" \
+  --query "extract tables from PDF" --rrf-k 60 --k1 1.2 --b 0.75 \
+  --model-cache data/models --embedding-cache data/embeddings
+
+# Existing default remains BM25:
+.venv/bin/liblens search --snapshot "$snapshot" --query "extract tables from PDF"
+```
+
+`prepare-embeddings` requires one or more explicit `--snapshot` values and uses only local model weights. Repeat `--snapshot` for multiple libraries. It verifies and reuses existing cache entries; corrupt entries fail rather than being replaced. Both commands support the existing `--source bundles|database` selection. `--bundle-dir` applies only to bundles; `--data-dir` controls corpus/report defaults. Model and embedding locations default independently to `data/models` and `data/embeddings`; override them explicitly for other locations.
+
+Normal search only loads prepared passage vectors and encodes queries locally. It never calls model preparation or passage preparation. Missing dependencies, weights, or vectors fail without an online retry or automatic regeneration. `--rrf-k` is a nonnegative integer (default 60) used by hybrid retrieval; `--k1` and `--b` apply to BM25 and hybrid. `--category`, `--top-k`, and `--evidence-k` work across all modes. Successful and failed operations produce the existing JSON reports in `<data-dir>/reports/`; search reports include their mode and semantic searches also record the embedding configuration.
+
+The same prepared artifacts can be used from Python:
 
 ```python
 from pathlib import Path
@@ -270,6 +292,38 @@ Remove-Item Env:LIBLENS_RUN_MODEL_SMOKE
 ```
 
 In Bash, use `LIBLENS_RUN_MODEL_SMOKE=1 uv run --extra semantic pytest -q tests/test_embeddings_smoke.py`. Set `LIBLENS_MODEL_CACHE` if prepared weights are stored elsewhere. The smoke tests also use local-only loading and block socket access during cached search.
+
+### Comparing retrieval modes in evaluation
+
+Evaluation remains a Python workflow. Existing `evaluate()`, `sweep()`, and `evaluation-v1`/`sweep-v1` files retain their BM25 interfaces and formats. `compare_retrieval()` returns BM25, semantic, and hybrid results in that order, with identical explicit snapshots, queries, judgments, split, and cutoff:
+
+```python
+from pathlib import Path
+from liblens.corpus_selection import load_bundle_corpora
+from liblens.embeddings import BGEEncoder
+from liblens.evaluation import EvaluationQuery, compare_retrieval, save_result
+from liblens.search import BM25Config, RRFConfig
+
+snapshots = ("085f8aa4524832d245c04af7a6744b3d2fba2b585eb880e893e35a6589ba52e0",)
+corpora = load_bundle_corpora(Path("data/bundles"), snapshot_ids=snapshots)
+queries = {"tables": EvaluationQuery(text="extract tables from PDF")}
+qrels = {"tables": {"pymupdf": 2}}  # Illustrative development judgment.
+runs = compare_retrieval(
+    corpora, queries, qrels, snapshot_ids=snapshots, split="development", k=10,
+    scoring=BM25Config(k1=1.2, b=0.75), rrf=RRFConfig(k=60),
+    cache_dir=Path("data/embeddings"),
+    encoder=BGEEncoder(model_cache_dir=Path("data/models")),
+)
+for mode, result in zip(("bm25", "semantic", "hybrid"), runs, strict=True):
+    print(mode, result.metrics)
+    save_result(result, Path(f"{mode}-evaluation.json"), qrels=qrels)
+```
+
+The comparison helper reads validated cached vectors; it never prepares them. For an already constructed semantic/hybrid index, use `evaluate_retrieval(..., embedding_config=encoder.config, snapshot_ids=..., split=...)`. That lower-level API checks dimensions and analysis, but the caller is responsible for asserting the actual model configuration used to create injected vectors.
+
+Semantic/hybrid results use `kind="retrieval-evaluation"`, `version="retrieval-evaluation-v1"`, and record mode, snapshots, embedding configuration (including pinned model/revision), and applicable BM25/RRF settings. Existing BM25 results retain their original kind and format, which identify BM25. `save_result()`, `load_result()`, and `verify_result()` support both formats and continue recomputing metrics against supplied judgments. Older LibLens versions can read BM25 files but cannot read the new retrieval result kind. BM25 sweeps remain development-only and unchanged; automatic cross-mode tuning is outside this phase.
+
+A one-library PyMuPDF run verifies the workflow, not ranking quality across libraries. Use multiple frozen libraries and meaningful development/held-out judgments for comparisons. The existing linear-gain NDCG and fixed-denominator precision conventions apply to every mode.
 
 ### Analysis, scoring, and search limits
 

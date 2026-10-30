@@ -122,7 +122,7 @@ INVALID_ARGUMENTS = [
     ['--query', 'tasks', '--snapshot', 'A' * 64],
     ['--query', 'tasks', '--snapshot', GOLDEN.name, '--snapshot', GOLDEN.name],
     ['--query', 'tasks', '--source', 'automatic'],
-    ['--query', 'tasks', '--mode', 'semantic'],
+    ['--query', 'tasks', '--mode', 'unknown'],
     ['--query', 'tasks', '--library', 'airflow'],
     ['--query', 'tasks', '--source', 'database', '--bundle-dir', 'somewhere'],
 ]
