@@ -13,16 +13,15 @@ from collections import Counter, defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from urllib.parse import quote, urlsplit, urlunsplit
 
 from liblens.artifacts import validate_corpus
-from liblens.models import Block, Corpus, Document, LibrarySpec, Passage
+from liblens.evidence import evidence_fields
+from liblens.models import Corpus, Document, LibrarySpec, Passage
 from liblens.search import (
     BM25_LUCENE,
     AnalysisConfig,
     BM25Config,
     CanonicalCategory,
-    CodeSnippet,
     IndexCounts,
     LibraryHit,
     PassageEvidence,
@@ -52,30 +51,6 @@ def tokenize(text: str) -> tuple[str, ...]:
     return tuple(tokens)
 
 
-def _source_url(url: str, anchor: str | None) -> str:
-    if not anchor:
-        return url
-    return urlunsplit(urlsplit(url)._replace(fragment=quote(anchor, safe="")))
-
-
-def _code_snippets(
-    blocks: tuple[Block, ...], url: str, anchor: str | None,
-) -> tuple[CodeSnippet, ...]:
-    snippets = []
-    for block in blocks:
-        source_anchor = block.anchor or anchor
-        if block.kind == "code":
-            snippets.append(CodeSnippet(
-                text=block.text,
-                language=block.language,
-                variant=block.variant,
-                source_sha256=block.source_sha256,
-                source_url=_source_url(url, source_anchor),
-            ))
-        snippets.extend(_code_snippets(block.children, url, source_anchor))
-    return tuple(snippets)
-
-
 @dataclass(frozen=True)
 class _Entry:
     library: LibrarySpec
@@ -86,23 +61,8 @@ class _Entry:
     length: int
 
     def evidence(self, score: float) -> PassageEvidence:
-        passage = self.passage
-        document = self.document
         return PassageEvidence(
-            snapshot_id=self.snapshot_id,
-            document_id=document.id,
-            passage_id=passage.id,
-            page_title=document.title,
-            heading_path=passage.heading_path,
-            text=passage.text,
-            display_content=passage.display_content,
-            source_url=_source_url(document.final_url, passage.source_anchor),
-            score=score,
-            code_snippets=_code_snippets(
-                document.blocks[passage.block_start:passage.block_end],
-                document.final_url,
-                passage.source_anchor,
-            ),
+            **evidence_fields(self.snapshot_id, self.document, self.passage), score=score,
         )
 
 
