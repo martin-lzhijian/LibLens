@@ -213,6 +213,64 @@ print(response.ranking())
 
 For a fixed corpus, pass `snapshot_ids=("<snapshot-id>", ...)` to the loader. `load_database_corpora(database_url=..., snapshot_ids=...)` provides the same corpus interface for published snapshots.
 
+### Semantic and hybrid retrieval from Python
+
+The Python interfaces support local BGE embeddings and RRF hybrid retrieval. The search CLI and evaluation runner still use BM25; their integration is a later phase.
+
+Install the optional, locked CPU dependencies, then prepare the model once with network access:
+
+```bash
+uv sync --locked --extra semantic
+uv run --extra semantic python -c "from liblens.embeddings import prepare_bge_model; prepare_bge_model()"
+```
+
+The encoder pins [`BAAI/bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5) to revision `5c38ec7c405ec4b44b94cc5a9bb96e735b38267a`. Model files live in `data/models/`; the safetensors weights are approximately 133 MB, plus small configuration/tokenizer files. `BGEEncoder` always loads local files only. Missing weights fail with preparation instructions, without retrying online.
+
+Prepare passage embeddings for an explicit frozen snapshot selection, then reuse them for queries:
+
+```python
+from pathlib import Path
+
+from liblens.corpus_selection import load_bundle_corpora
+from liblens.embedding_cache import load_semantic_index, prepare_embeddings
+from liblens.embeddings import BGEEncoder
+from liblens.hybrid import HybridIndex
+from liblens.lexical import LexicalIndex
+from liblens.search import SearchQuery
+
+corpora = load_bundle_corpora(
+    Path("data/bundles"), snapshot_ids=("<snapshot-id>",),
+)
+encoder = BGEEncoder(model_cache_dir=Path("data/models"))
+prepare_embeddings(corpora, encoder=encoder, cache_dir=Path("data/embeddings"))
+
+# Later/offline: load prepared passage vectors; only queries need encoding.
+semantic = load_semantic_index(
+    corpora, encoder=encoder, cache_dir=Path("data/embeddings"),
+)
+query = SearchQuery(text="extract tables from PDF", top_k=10, evidence_k=3)
+print(semantic.search(query).ranking())
+print(HybridIndex(LexicalIndex(corpora), semantic).search(query).ranking())
+```
+
+The adapter uses the model's CLS pooling and query instruction, `Represent this sentence for searching relevant passages: `, on queries only. Passages use the existing heading/text convention without a prompt. It tokenizes the entire input without truncation, processes overlapping token windows (512 tokens including special tokens and any query instruction, 64 content tokens of overlap), normalizes each window vector, averages them in order, and normalizes again. Every passage retains its original identity and full source evidence. Long queries use the same window policy with the instruction repeated in each window.
+
+Each `data/embeddings/<snapshot_id>/<configuration_fingerprint>/` directory contains canonical `manifest.json` and `vectors.jsonl` files. The fingerprint covers the exact model revision, heading policy, window sizes, pooling, and implementation version. The manifest records runtime package versions. Loading verifies file hashes, ordered passage membership, content/input digests, dimensions, finite values, and unit norms. Missing entries require explicit preparation; corrupt entries fail without overwriting them. Changing snapshots or encoding configuration creates separate entries. Corpus bundles are unchanged.
+
+`load_embeddings()` reads prepared vectors without importing model packages. They can also be passed directly to `SemanticIndex(..., vectors=prepared.vectors)` together with explicit query vectors. Text queries require both the optional dependencies and locally prepared weights. Use `load_semantic_index()` to keep passage and query conventions matched; the BGE adapter exposes separate passage/query methods rather than an ambiguous `encode()` method.
+
+Semantic scores are cosine similarities, including zero and negative values. There is no relevance threshold. Library scores are their best passage scores. Hybrid library scores are RRF scores (default constant 60), and evidence retains separate BM25/cosine scores and branch ranks. Runtime versions are recorded for reproducibility, but inference rebuilt on different hardware or dependency versions can differ slightly; reuse saved vectors and a fixed runtime when comparing runs.
+
+Default tests use fakes and never download weights. After model preparation, run the real-model smoke tests separately in PowerShell:
+
+```powershell
+$env:LIBLENS_RUN_MODEL_SMOKE = "1"
+uv run --extra semantic pytest -q tests/test_embeddings_smoke.py
+Remove-Item Env:LIBLENS_RUN_MODEL_SMOKE
+```
+
+In Bash, use `LIBLENS_RUN_MODEL_SMOKE=1 uv run --extra semantic pytest -q tests/test_embeddings_smoke.py`. Set `LIBLENS_MODEL_CACHE` if prepared weights are stored elsewhere. The smoke tests also use local-only loading and block socket access during cached search.
+
 ### Analysis, scoring, and search limits
 
 `AnalysisConfig` fixes tokenization, heading inclusion, and category projection when the index is built. Changing analysis requires a new index. Legacy category labels map to canonical search categories without changing frozen metadata or content hashes. Scrapy belongs to `HTTP and networking` for this project's category policy.

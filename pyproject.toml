@@ -16,6 +16,17 @@ dependencies = [
 [project.scripts]
 liblens = "liblens.cli:main"
 
+[project.optional-dependencies]
+semantic = ["sentence-transformers==5.1.2", "torch==2.9.1"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu", extra = "semantic" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
 [dependency-groups]
 dev = ["pytest>=8.4,<10", "pytest-asyncio>=1,<2", "ruff>=0.12"]
 
@@ -26,7 +37,11 @@ build-backend = "hatchling.build"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
-markers = ["integration: requires PostgreSQL", "browser: requires installed Chromium"]
+markers = [
+  "integration: requires PostgreSQL",
+  "browser: requires installed Chromium",
+  "embedding_model: opt-in smoke tests requiring locally prepared BGE weights",
+]
 
 [tool.ruff]
 line-length = 100
