@@ -51,6 +51,8 @@ BM25_MP1_TUNED = BM25Config(k1=2.0, b=1.0)
 
 PositiveInt = Annotated[int, Field(gt=0, strict=True)]
 PositiveScore = Annotated[float, Field(gt=0, allow_inf_nan=False)]
+FiniteScore = Annotated[float, Field(allow_inf_nan=False, strict=True)]
+CosineScore = Annotated[float, Field(ge=-1, le=1, allow_inf_nan=False, strict=True)]
 
 
 class SearchQuery(Record):
@@ -68,7 +70,7 @@ class CodeSnippet(Record):
     source_url: str
 
 
-class PassageEvidence(Record):
+class EvidenceSource(Record):
     snapshot_id: Digest
     document_id: Digest
     passage_id: Digest
@@ -77,8 +79,11 @@ class PassageEvidence(Record):
     text: str
     display_content: str
     source_url: str
-    score: PositiveScore
     code_snippets: tuple[CodeSnippet, ...] = ()
+
+
+class PassageEvidence(EvidenceSource):
+    score: PositiveScore
 
 
 class LibraryHit(Record):
@@ -116,6 +121,116 @@ class SearchResponse(Record):
     index_counts: IndexCounts
     eligible_counts: IndexCounts
     hits: tuple[LibraryHit, ...]
+
+    def ranking(self) -> tuple[tuple[Identifier, float], ...]:
+        return tuple((hit.library.slug, hit.score) for hit in self.hits)
+
+
+class SemanticAnalysisConfig(Record):
+    include_headings: bool = Field(default=True, strict=True)
+    category_policy_version: Literal["categories-v1"] = "categories-v1"
+
+
+class RRFConfig(Record):
+    k: int = Field(default=60, ge=0, strict=True)
+
+
+class SemanticPassageEvidence(EvidenceSource):
+    score: CosineScore
+
+
+class SemanticLibraryHit(Record):
+    library: LibrarySpec
+    category: CanonicalCategory
+    snapshot_id: Digest
+    rank: PositiveInt
+    score: CosineScore
+    evidence: tuple[SemanticPassageEvidence, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def consistent_evidence(self) -> Self:
+        if self.score != self.evidence[0].score:
+            raise ValueError("Library score must equal its first evidence score")
+        if any(item.snapshot_id != self.snapshot_id for item in self.evidence):
+            raise ValueError("Evidence must belong to the library snapshot")
+        order = [(-item.score, item.passage_id) for item in self.evidence]
+        if order != sorted(order):
+            raise ValueError("Evidence must be ordered by descending score and passage ID")
+        return self
+
+
+class SemanticSearchResponse(Record):
+    mode: Literal["semantic"] = "semantic"
+    query: SearchQuery
+    analysis: SemanticAnalysisConfig
+    scoring: Literal["cosine"] = "cosine"
+    snapshot_ids: tuple[Digest, ...]
+    index_counts: IndexCounts
+    eligible_counts: IndexCounts
+    hits: tuple[SemanticLibraryHit, ...]
+
+    def ranking(self) -> tuple[tuple[Identifier, float], ...]:
+        return tuple((hit.library.slug, hit.score) for hit in self.hits)
+
+
+class HybridPassageEvidence(EvidenceSource):
+    """Original branch scores and within-library passage ranks; no fused passage score."""
+
+    bm25_score: PositiveScore | None = None
+    semantic_score: CosineScore | None = None
+    bm25_rank: PositiveInt | None = None
+    semantic_rank: PositiveInt | None = None
+
+    @model_validator(mode="after")
+    def consistent_components(self) -> Self:
+        for score, rank in ((self.bm25_score, self.bm25_rank),
+                            (self.semantic_score, self.semantic_rank)):
+            if (score is None) != (rank is None):
+                raise ValueError("Each evidence component requires both a score and a rank")
+        if self.bm25_rank is None and self.semantic_rank is None:
+            raise ValueError("Evidence requires at least one retrieval component")
+        return self
+
+    @property
+    def best_rank(self) -> int:
+        return min(rank for rank in (self.bm25_rank, self.semantic_rank) if rank is not None)
+
+
+class HybridLibraryHit(Record):
+    library: LibrarySpec
+    category: CanonicalCategory
+    snapshot_id: Digest
+    rank: PositiveInt
+    score: PositiveScore
+    bm25_rank: PositiveInt | None = None
+    semantic_rank: PositiveInt | None = None
+    evidence: tuple[HybridPassageEvidence, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def consistent_evidence(self) -> Self:
+        if self.bm25_rank is None and self.semantic_rank is None:
+            raise ValueError("Library requires at least one retrieval component")
+        if any(item.snapshot_id != self.snapshot_id for item in self.evidence):
+            raise ValueError("Evidence must belong to the library snapshot")
+        if len({item.passage_id for item in self.evidence}) != len(self.evidence):
+            raise ValueError("Hybrid evidence must contain unique passages")
+        order = [(item.best_rank, item.passage_id) for item in self.evidence]
+        if order != sorted(order):
+            raise ValueError("Hybrid evidence must be ordered by best branch rank and passage ID")
+        return self
+
+
+class HybridSearchResponse(Record):
+    mode: Literal["hybrid"] = "hybrid"
+    query: SearchQuery
+    analysis: AnalysisConfig
+    scoring: RRFConfig
+    semantic_analysis: SemanticAnalysisConfig
+    bm25_scoring: BM25Config
+    snapshot_ids: tuple[Digest, ...]
+    index_counts: IndexCounts
+    eligible_counts: IndexCounts
+    hits: tuple[HybridLibraryHit, ...]
 
     def ranking(self) -> tuple[tuple[Identifier, float], ...]:
         return tuple((hit.library.slug, hit.score) for hit in self.hits)

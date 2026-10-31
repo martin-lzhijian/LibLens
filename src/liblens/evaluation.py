@@ -14,9 +14,20 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, StringConstraints, TypeAdapter, model_validator
 
+from liblens.embeddings import EmbeddingConfig, PassageEncoder
+from liblens.hybrid import HybridIndex
 from liblens.lexical import LexicalIndex
-from liblens.models import Digest, Identifier, Record, canonical, identify
-from liblens.search import AnalysisConfig, BM25Config, CanonicalCategory, PositiveInt, SearchQuery
+from liblens.models import Corpus, Digest, Identifier, Record, canonical, identify
+from liblens.search import (
+    AnalysisConfig,
+    BM25Config,
+    CanonicalCategory,
+    PositiveInt,
+    RRFConfig,
+    SearchQuery,
+    SemanticAnalysisConfig,
+)
+from liblens.semantic import SemanticIndex
 
 QueryId = Annotated[str, StringConstraints(strict=True, pattern=r"\S")]
 Grade = Annotated[int, Field(strict=True, ge=0, le=2)]
@@ -32,6 +43,8 @@ _QRELS = TypeAdapter(dict[QueryId, dict[Identifier, Grade]])
 _SNAPSHOTS = TypeAdapter(tuple[Digest, ...])
 _K = TypeAdapter(PositiveInt)
 _SPLIT = TypeAdapter(Split)
+_DEFAULT_BM25 = BM25Config()
+_DEFAULT_RRF = RRFConfig()
 
 
 class EvaluationQuery(Record):
@@ -133,6 +146,29 @@ class EvaluationResult(Record):
         return self
 
 
+class RetrievalEvaluationResult(EvaluationResult):
+    """Semantic/hybrid results use a separate kind; BM25 v1 artifacts stay unchanged."""
+
+    kind: Literal["retrieval-evaluation"] = "retrieval-evaluation"
+    version: Literal["retrieval-evaluation-v1"] = "retrieval-evaluation-v1"
+    mode: Literal["semantic", "hybrid"]
+    analysis: SemanticAnalysisConfig | AnalysisConfig
+    scoring: BM25Config | None
+    embedding_config: EmbeddingConfig
+    rrf: RRFConfig | None = None
+
+    @model_validator(mode="after")
+    def consistent_retrieval(self) -> Self:
+        if self.mode == "semantic":
+            if self.scoring is not None or self.rrf is not None:
+                raise ValueError("Semantic evaluation cannot declare BM25 or RRF scoring")
+            if self.analysis != self.embedding_config.analysis:
+                raise ValueError("Semantic analysis must match the embedding configuration")
+        elif self.scoring is None or self.rrf is None or not isinstance(self.analysis, AnalysisConfig):
+            raise ValueError("Hybrid evaluation requires lexical analysis, BM25 and RRF settings")
+        return self
+
+
 class SweepResult(Record):
     kind: Literal["sweep"] = "sweep"
     version: Literal["sweep-v1"] = "sweep-v1"
@@ -162,7 +198,7 @@ class SweepResult(Record):
         return self
 
 
-_SAVED_RESULT = TypeAdapter(Annotated[EvaluationResult | SweepResult, Field(discriminator="kind")])
+_SAVED_RESULT = TypeAdapter(Annotated[EvaluationResult | SweepResult | RetrievalEvaluationResult, Field(discriminator="kind")])
 
 
 def _validate_hits(rankings: Mapping[str, Ranking]) -> None:
@@ -245,7 +281,7 @@ def _validate_snapshots(snapshot_ids: Sequence[str]) -> tuple[str, ...]:
 
 
 def _validate_batch(
-    index: LexicalIndex, queries: Mapping[str, EvaluationQuery], qrels: Qrels,
+    index: LexicalIndex | SemanticIndex | HybridIndex, queries: Mapping[str, EvaluationQuery], qrels: Qrels,
     snapshot_ids: Sequence[str], split: Split, k: int,
 ) -> tuple[dict[str, EvaluationQuery], dict[str, dict[str, int]]]:
     _K.validate_python(k)
@@ -297,6 +333,75 @@ def evaluate(
     return _evaluate(index, queries, judgments, config, split, k)
 
 
+def evaluate_retrieval(
+    index: SemanticIndex | HybridIndex, queries: Mapping[str, EvaluationQuery], qrels: Qrels, *,
+    snapshot_ids: Sequence[str], embedding_config: EmbeddingConfig,
+    split: Split, k: int = 10, scoring: BM25Config | None = None, rrf: RRFConfig | None = None,
+) -> RetrievalEvaluationResult:
+    """Evaluate a prepared index; callers assert the configuration used for its vectors.
+
+    Prefer compare_retrieval() when loading cached vectors, which binds this metadata
+    to the validated cache configuration. This function never prepares embeddings.
+    """
+    if not isinstance(index, (SemanticIndex, HybridIndex)):
+        raise ValueError("Use evaluate() for BM25 indices")
+    queries, judgments = _validate_batch(index, queries, qrels, snapshot_ids, split, k)
+    config = EmbeddingConfig.model_validate(embedding_config.model_dump())
+    semantic = index.semantic if isinstance(index, HybridIndex) else index
+    if semantic.analysis != config.analysis or semantic.dimension != config.dimension:
+        raise ValueError("Index analysis/dimension must match the embedding configuration")
+    hybrid = isinstance(index, HybridIndex)
+    if not hybrid and (scoring is not None or rrf is not None):
+        raise ValueError("BM25 and RRF settings require hybrid retrieval")
+    bm25 = _validate_config(scoring if scoring is not None else BM25Config()) if hybrid else None
+    fusion = RRFConfig.model_validate((rrf if rrf is not None else RRFConfig()).model_dump()) if hybrid else None
+    # Validate all metadata before encoding any queries.
+    analysis = index.lexical.analysis if hybrid else index.analysis
+    evaluated = []
+    for query_id, query in queries.items():
+        request = SearchQuery(text=query.text, category=query.category, top_k=k, evidence_k=1)
+        response = index.search(request, scoring=bm25, rrf=fusion) if hybrid else index.search(request)
+        evaluated.append(EvaluatedQuery(query_id=query_id, query=query, ranking=response.ranking()))
+    rankings = {item.query_id: item.ranking for item in evaluated}
+    return RetrievalEvaluationResult(
+        mode="hybrid" if hybrid else "semantic", analysis=analysis, scoring=bm25,
+        embedding_config=config, rrf=fusion, snapshot_ids=index.snapshot_ids,
+        query_digest=identify("evaluation-queries-v1", queries),
+        judgment_digest=identify("evaluation-qrels-v1", judgments), split=split, k=k,
+        queries=tuple(evaluated), metrics=evaluate_rankings(rankings, judgments, k),
+    )
+
+
+def compare_retrieval(
+    corpora: tuple[Corpus, ...], queries: Mapping[str, EvaluationQuery], qrels: Qrels, *,
+    snapshot_ids: Sequence[str], split: Split, k: int = 10,
+    scoring: BM25Config = _DEFAULT_BM25, rrf: RRFConfig = _DEFAULT_RRF,
+    cache_dir: Path = Path("data/embeddings"), encoder: PassageEncoder | None = None,
+) -> tuple[EvaluationResult, RetrievalEvaluationResult, RetrievalEvaluationResult]:
+    """Compare all modes over identical frozen inputs using prepared local vectors.
+
+    Pass BGEEncoder(model_cache_dir=...) for a custom local model location.
+    No models or passage embeddings are downloaded or generated here.
+    """
+    from liblens.embedding_cache import load_semantic_index
+    from liblens.embeddings import BGEEncoder
+
+    lexical = LexicalIndex(corpora)
+    # Reject invalid batches/settings before model or cache access.
+    queries, judgments = _validate_batch(lexical, queries, qrels, snapshot_ids, split, k)
+    scoring = _validate_config(scoring)
+    rrf = RRFConfig.model_validate(rrf.model_dump())
+    encoder = encoder if encoder is not None else BGEEncoder()
+    semantic = load_semantic_index(corpora, cache_dir=cache_dir, encoder=encoder)
+    options = dict(snapshot_ids=snapshot_ids, split=split, k=k)
+    return (
+        evaluate(lexical, queries, judgments, scoring=scoring, **options),
+        evaluate_retrieval(semantic, queries, judgments, embedding_config=encoder.config, **options),
+        evaluate_retrieval(HybridIndex(lexical, semantic), queries, judgments,
+                           embedding_config=encoder.config, scoring=scoring, rrf=rrf, **options),
+    )
+
+
 def sweep(
     index: LexicalIndex, queries: Mapping[str, EvaluationQuery], qrels: Qrels, *,
     snapshot_ids: Sequence[str], configurations: Sequence[BM25Config],
@@ -317,7 +422,7 @@ def sweep(
     ))
 
 
-def verify_result(result: EvaluationResult | SweepResult, qrels: Qrels) -> None:
+def verify_result(result: EvaluationResult | SweepResult | RetrievalEvaluationResult, qrels: Qrels) -> None:
     """Check judgment identity and recompute saved metrics with absolute tolerance 1e-12.
 
     This verifies metric reproducibility, not retrieval provenance or whether
@@ -349,13 +454,13 @@ def verify_result(result: EvaluationResult | SweepResult, qrels: Qrels) -> None:
                     raise ValueError("Saved metric values differ from recomputed metrics")
 
 
-def save_result(result: EvaluationResult | SweepResult, path: str | Path, *, qrels: Qrels) -> None:
+def save_result(result: EvaluationResult | SweepResult | RetrievalEvaluationResult, path: str | Path, *, qrels: Qrels) -> None:
     """Verify before writing canonical JSON. Rankings retain their original order."""
     verify_result(result, qrels)
     Path(path).write_bytes(canonical(result) + b"\n")
 
 
-def load_result(path: str | Path, *, qrels: Qrels) -> EvaluationResult | SweepResult:
+def load_result(path: str | Path, *, qrels: Qrels) -> EvaluationResult | SweepResult | RetrievalEvaluationResult:
     result = _SAVED_RESULT.validate_json(Path(path).read_bytes())
     verify_result(result, qrels)
     return result
