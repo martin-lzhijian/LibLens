@@ -12,6 +12,7 @@ from test_lexical import corpus_factory as corpus_factory
 from liblens import cli, embeddings
 from liblens.artifacts import load_bundle
 from liblens.embedding_cache import embedding_path, load_semantic_index, prepare_embeddings
+from liblens.errors import UserFacingError
 from liblens.evaluation import (
     EvaluationQuery,
     RetrievalEvaluationResult,
@@ -225,6 +226,83 @@ def test_cli_database_selection_uses_same_preparation_and_search(
         report = json.loads(capsys.readouterr().out)
         assert report["result"]["snapshot_ids"] == [corpus.snapshot_id]
     assert selections == [("postgresql://example", (corpus.snapshot_id,))] * 2
+
+
+DATABASE_URL = "postgresql://reader:p%40ss%2Fword@secret-host/private-db"
+DATABASE_SECRETS = ("reader", "p%40ss%2Fword", "p@ss/word", "secret-host", "private-db")
+
+
+def invoke_database(monkeypatch, capsys, tmp_path, load, command, *options):
+    from liblens import corpus_selection
+
+    monkeypatch.setattr(corpus_selection, "load_database_corpora", load)
+    monkeypatch.setattr(sys, "argv", [
+        "liblens", command, "--source", "database", "--database-url", DATABASE_URL,
+        "--snapshot", GOLDEN.name, "--data-dir", str(tmp_path), *options,
+    ])
+    code = cli.main()
+    output = capsys.readouterr()
+    assert code == 1
+    assert output.out == ""
+    report = json.loads(output.err)
+    assert report["outcome"] == "failed"
+    assert report["operation"] == command
+    stored = Path(report["report_path"]).read_text()
+    assert json.loads(stored) == report
+    for secret in DATABASE_SECRETS:
+        assert secret not in output.err
+        assert secret not in stored
+    return report
+
+
+@pytest.mark.parametrize("mode", ["semantic", "hybrid"])
+def test_database_search_reports_missing_embeddings_actionably(
+    tmp_path, monkeypatch, capsys, local_encoder, mode,
+):
+    corpus = load_bundle(GOLDEN)
+    cache = tmp_path / "vectors"
+    report = invoke_database(
+        monkeypatch, capsys, tmp_path, lambda **kwargs: (corpus,), "search",
+        "--mode", mode, "--query", "execute", "--embedding-cache", str(cache),
+    )
+    assert report["error"].startswith("UserFacingError: Prepared passage embeddings are missing")
+    assert "liblens prepare-embeddings" in report["error"]
+    assert not cache.exists()
+
+
+def test_database_search_passes_through_local_model_guidance(
+    tmp_path, monkeypatch, capsys, local_encoder,
+):
+    encoder, _ = local_encoder
+    corpus = load_bundle(GOLDEN)
+    cache = tmp_path / "vectors"
+    prepare_embeddings((corpus,), cache_dir=cache, encoder=encoder)
+
+    def unavailable(texts):
+        raise UserFacingError("Pinned BGE weights are unavailable locally. "
+                              "Run prepare_bge_model() online first.")
+
+    monkeypatch.setattr(encoder, "encode_queries", unavailable)
+    report = invoke_database(
+        monkeypatch, capsys, tmp_path, lambda **kwargs: (corpus,), "search",
+        "--mode", "semantic", "--query", "execute", "--embedding-cache", str(cache),
+    )
+    assert "prepare_bge_model()" in report["error"]
+    assert "Database" not in report["error"]
+
+
+@pytest.mark.parametrize("command,options", [
+    ("prepare-embeddings", ()),
+    ("search", ("--mode", "semantic", "--query", "execute")),
+])
+def test_database_driver_failures_stay_sanitized_and_name_the_command(
+    tmp_path, monkeypatch, capsys, local_encoder, command, options,
+):
+    def fail(**kwargs):
+        raise RuntimeError(f"driver failed for {DATABASE_URL} at secret-host")
+
+    report = invoke_database(monkeypatch, capsys, tmp_path, fail, command, *options)
+    assert report["error"].startswith(f"Database {command} failed.")
 
 
 @pytest.mark.parametrize("mode", ["semantic", "hybrid"])

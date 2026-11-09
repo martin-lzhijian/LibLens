@@ -10,6 +10,7 @@ from typing import Annotated, Literal, Protocol, Self
 
 from pydantic import Field, StringConstraints, model_validator
 
+from liblens.errors import UserFacingError
 from liblens.models import Passage, Record, identify
 from liblens.search import SemanticAnalysisConfig
 from liblens.semantic import _unit_vector
@@ -74,7 +75,9 @@ def _load_model(config: EmbeddingConfig, cache_dir: Path, *, local_files_only: b
     try:
         from sentence_transformers import SentenceTransformer
     except ImportError as error:
-        raise RuntimeError("Install the optional semantic dependencies: uv sync --extra semantic") from error
+        raise UserFacingError(
+            "Install the optional semantic dependencies: uv sync --extra semantic"
+        ) from error
     try:
         model = SentenceTransformer(
             config.model, revision=config.revision, cache_folder=str(cache_dir),
@@ -83,7 +86,7 @@ def _load_model(config: EmbeddingConfig, cache_dir: Path, *, local_files_only: b
         )
     except OSError as error:
         if local_files_only:
-            raise RuntimeError(
+            raise UserFacingError(
                 "Pinned BGE weights are unavailable locally. Run prepare_bge_model() online first."
             ) from error
         raise

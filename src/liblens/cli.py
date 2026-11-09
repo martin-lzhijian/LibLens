@@ -14,6 +14,7 @@ from uuid import uuid4
 from pydantic import ValidationError
 
 from liblens.artifacts import atomic_write, load_bundle, load_capture
+from liblens.errors import UserFacingError
 from liblens.ingestion import (
     DEFAULT_DATABASE_URL,
     crawl,
@@ -96,8 +97,13 @@ def validate_selection(args, command_parser):
 
 
 def search_error(error: Exception, args) -> str:
-    if args.source == "database":
-        return "Database search failed. Check the connection, published snapshots, and corpus integrity."
+    # Driver errors can embed credentials or hosts, so database failures get a fixed
+    # message. UserFacingError text is locally composed and stays actionable.
+    if args.source == "database" and not isinstance(error, UserFacingError):
+        return (
+            f"Database {args.command} failed. "
+            "Check the connection, published snapshots, and corpus integrity."
+        )
     detail = f"{type(error).__name__}: {error}"
     secrets = {args.database_url, unquote(args.database_url)}
     try:
@@ -153,7 +159,7 @@ def run_search(args, query: SearchQuery | None = None, scoring: BM25Config | Non
                 try:
                     semantic = load_semantic_index(corpora, cache_dir=args.embedding_cache, encoder=encoder)
                 except FileNotFoundError as error:
-                    raise RuntimeError(
+                    raise UserFacingError(
                         "Prepared passage embeddings are missing. Run liblens prepare-embeddings "
                         "with the same snapshots and --embedding-cache first."
                     ) from error
