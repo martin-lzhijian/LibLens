@@ -103,8 +103,12 @@ def validate_selection(args, command_parser):
 
 def search_error(error: Exception, args) -> str:
     # Driver errors can embed credentials or hosts, so database failures get a fixed
-    # message. UserFacingError text is locally composed and stays actionable.
-    if args.source == "database" and not isinstance(error, UserFacingError):
+    # message. UserFacingError text is locally composed and stays actionable; it is
+    # returned verbatim because redacting the URL's username (e.g. "liblens") would
+    # also mangle the command names in its instructions.
+    if isinstance(error, UserFacingError):
+        return f"{type(error).__name__}: {error}"
+    if args.source == "database":
         return (
             f"Database {args.command} failed. "
             "Check the connection, published snapshots, and corpus integrity."

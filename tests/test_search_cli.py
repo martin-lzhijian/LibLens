@@ -289,6 +289,25 @@ def test_bundle_failure_redacts_database_credentials(monkeypatch, tmp_path, caps
     assert_saved(report, tmp_path)
 
 
+@pytest.mark.parametrize('source', ['bundles', 'database'])
+def test_user_facing_guidance_is_not_mangled_by_url_redaction(monkeypatch, tmp_path, capsys, source):
+    # The default database user is "liblens", which also names the command to run.
+    from liblens.errors import UserFacingError
+
+    def fail(*args, **kwargs):
+        raise UserFacingError('Run liblens prepare-embeddings first.')
+
+    loader = 'load_bundle_corpora' if source == 'bundles' else 'load_database_corpora'
+    monkeypatch.setattr(corpus_selection, loader, fail)
+    monkeypatch.setattr(sys, 'argv', [
+        'liblens', 'search', '--data-dir', str(tmp_path), '--query', 'tasks', '--source', source,
+        '--database-url', 'postgresql+psycopg://liblens:liblens-local@127.0.0.1:55432/liblens',
+    ])
+    assert cli.main() == 1
+    report = json.loads(capsys.readouterr().err)
+    assert report['error'] == 'UserFacingError: Run liblens prepare-embeddings first.'
+
+
 def test_real_database_backend_error_is_structured_and_sanitized(tmp_path):
     result = run_search(
         tmp_path, '--source', 'database', '--query', 'tasks',
