@@ -1,6 +1,7 @@
 """Search API over a prebuilt RetrievalService, with local fake vectors only."""
 
 import json
+import re
 import sys
 
 import pytest
@@ -12,7 +13,7 @@ from test_lexical import corpus_factory as corpus_factory
 from test_service import two_libraries
 
 from liblens import cli, corpus_selection
-from liblens.api import MAX_TOP_K, create_app
+from liblens.api import MAX_TOP_K, WEB_DIR, create_app
 from liblens.embedding_cache import embedding_path, prepare_embeddings
 from liblens.search import CATEGORIES, BM25Config, RRFConfig, SearchQuery
 from liblens.service import MISSING_EMBEDDINGS, RetrievalService
@@ -195,3 +196,44 @@ def test_serve_rejects_invalid_ports(monkeypatch, tmp_path, port):
     with pytest.raises(SystemExit) as error:
         serve(monkeypatch, tmp_path, "--port", port)
     assert error.value.code == 2
+
+
+def test_index_page_is_served_with_a_strict_policy(api):
+    client, _ = api
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert response.headers["cache-control"] == "no-cache"
+    policy = response.headers["content-security-policy"]
+    assert "script-src 'self'" in policy and "default-src 'none'" in policy
+    assert response.headers["x-content-type-options"] == "nosniff"
+    for marker in ('id="search-form"', 'name="mode" value="hybrid"', 'id="category"',
+                   'src="/static/app.js"', 'href="/static/app.css"'):
+        assert marker in response.text
+
+
+@pytest.mark.parametrize("path,content_type", [
+    ("/static/app.js", "text/javascript"), ("/static/app.css", "text/css"),
+])
+def test_static_assets_are_served(api, path, content_type):
+    client, _ = api
+    response = client.get(path)
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith(content_type)
+    assert "content-security-policy" in response.headers
+
+
+def test_page_has_no_inline_code_the_policy_would_block():
+    page = (WEB_DIR / "index.html").read_text()
+    assert re.findall(r"<script(?![^>]*\bsrc=)", page) == []
+    assert "<style" not in page and " style=" not in page
+    assert re.findall(r"\son[a-z]+\s*=", page) == []
+    script = (WEB_DIR / "app.js").read_text()
+    # Server text is inserted with textContent; HTML parsing sinks are not used.
+    assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(", script)
+
+
+def test_api_docs_keep_their_default_policy(api):
+    client, _ = api
+    assert "content-security-policy" not in client.get("/docs").headers
+    assert "content-security-policy" in client.get("/api/health").headers

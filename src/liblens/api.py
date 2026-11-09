@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from collections import Counter
+from pathlib import Path
 from time import perf_counter
 from typing import Annotated, Self
 
 from fastapi import FastAPI, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from liblens.artifacts import IntegrityError
@@ -28,6 +30,11 @@ from liblens.service import LibrarySummary, RetrievalService, SearchMode, Semant
 MAX_QUERY_LENGTH = 500
 MAX_TOP_K = 50
 MAX_EVIDENCE_K = 10
+WEB_DIR = Path(__file__).parent / "web"
+CONTENT_SECURITY_POLICY = (
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+    "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+)
 
 
 class SearchParams(BaseModel):
@@ -108,6 +115,22 @@ def create_app(service: RetrievalService) -> FastAPI:
         # Never echo internal paths or digests; the operator has the server log.
         return JSONResponse(status_code=500,
                             content={"detail": "Search artifacts failed integrity checks."})
+
+    app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        if not request.url.path.startswith(("/docs", "/redoc")):
+            # The UI uses only same-origin scripts, styles, and API calls. Swagger UI
+            # loads its own CDN assets, so its pages keep FastAPI's defaults.
+            response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+        return response
+
+    @app.get("/", include_in_schema=False)
+    def index() -> FileResponse:
+        return FileResponse(WEB_DIR / "index.html", headers={"Cache-Control": "no-cache"})
 
     @app.get("/api/health", response_model=Health)
     def health() -> Health:
