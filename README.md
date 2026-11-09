@@ -341,6 +341,25 @@ The six-library sample is a development corpus, not a held-out benchmark. Invent
 
 ---
 
+## 6. Search API
+
+`liblens serve` loads one snapshot selection once, builds the BM25 index, loads any prepared passage vectors, and then serves HTTP. It takes the same selection options as `search` (`--source`, `--bundle-dir`, `--snapshot`, `--database-url`, `--model-cache`, `--embedding-cache`) plus `--host` (default `127.0.0.1`) and `--port` (default `8000`). Startup prints a JSON summary of the selected snapshots and whether semantic retrieval is available; if the selection cannot be loaded, it prints a failure report (sanitized for database sources) and exits 1 without binding.
+
+```bash
+.venv/bin/liblens serve --bundle-dir data/bundles \
+  --model-cache data/models --embedding-cache data/embeddings
+curl "http://127.0.0.1:8000/api/search?query=extract%20tables%20from%20PDF&mode=hybrid&top_k=5"
+```
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/search` | Rank libraries. Parameters: `query` (1–500 characters), `mode` (`bm25`, `semantic`, `hybrid`; default `bm25`), `category` (canonical name), `top_k` (1–50, default 10), `evidence_k` (1–10, default 3), `k1`/`b` (bm25 and hybrid only), `rrf_k` (hybrid only). Returns `{mode, took_ms, result}`, where `result` is the same response model the CLI reports. |
+| `GET /api/libraries` | Selected libraries with canonical category, snapshot ID, and document/passage counts; optional `category` filter. |
+| `GET /api/categories` | All canonical categories with the number of selected libraries in each. |
+| `GET /api/health` | Snapshot IDs, index counts, and whether prepared vectors loaded (`semantic.available`, with the reason when not). |
+
+Interactive OpenAPI documentation is at `/docs`. Unlike the CLI, the API rejects scoring parameters the selected mode does not use, and unknown parameters, with status 422. Semantic or hybrid requests without prepared vectors, or without the `semantic` extra or local model weights, return 503 with the same instructions as the CLI, while BM25 keeps working. Corrupt artifacts return a generic 500. Health checks vectors only; model weights load on the first semantic or hybrid query.
+
 ## Supported Libraries & Source Inventories
 
 | Library (`--library`) | Inventory File | Version Strategy | Selected Pages |

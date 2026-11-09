@@ -59,7 +59,10 @@ def parser() -> argparse.ArgumentParser:
     search.add_argument("--k1", type=float, default=1.2)
     search.add_argument("--b", type=float, default=0.75)
     prepare = commands.add_parser("prepare-embeddings", help="Prepare cached passage vectors using local pinned BGE weights.")
-    for command in (search, prepare):
+    serve = commands.add_parser("serve", help="Serve the search API over one snapshot selection.")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    for command in (search, prepare, serve):
         command.add_argument("--source", choices=("bundles", "database"), default="bundles")
         command.add_argument("--data-dir", type=Path, default=Path("data"))
         command.add_argument("--bundle-dir", type=Path)
@@ -167,6 +170,34 @@ def run_search(args, query: SearchQuery, scoring: BM25Config) -> int:
     return run_reported(args, operation, mode=args.mode)
 
 
+def run_serve(args) -> int:
+    """Load the selection and vectors before binding, so startup failures stay sanitized."""
+    try:
+        service = RetrievalService.from_selection(
+            corpus_selection(args), embedding_cache=args.embedding_cache,
+            model_cache=args.model_cache,
+        )
+        semantic = service.semantic_status()
+    except Exception as error:
+        report = {"operation": args.command, "source": args.source, "outcome": "failed",
+                  "error": search_error(error, args)}
+        print(json.dumps(report, indent=2, ensure_ascii=False), file=sys.stderr)
+        return 1
+    print(json.dumps({
+        "operation": args.command, "source": args.source,
+        "url": f"http://{args.host}:{args.port}",
+        "snapshot_ids": list(service.snapshot_ids),
+        "libraries": [item.library.slug for item in service.libraries],
+        "semantic": semantic.model_dump(mode="json"),
+    }, indent=2, ensure_ascii=False), file=sys.stderr)
+    import uvicorn
+
+    from liblens.api import create_app
+
+    uvicorn.run(create_app(service), host=args.host, port=args.port)
+    return 0
+
+
 def run_reported(args, operation: Callable[[dict], None], **context) -> int:
     """Run a multi-library operation and always write and print its JSON report."""
     started = perf_counter()
@@ -219,6 +250,11 @@ def main() -> int:
     if args.command == "prepare-embeddings":
         validate_selection(args, command_parser)
         return run_prepare(args)
+    if args.command == "serve":
+        validate_selection(args, command_parser)
+        if not 0 <= args.port <= 65535:
+            command_parser.error("--port must be between 0 and 65535")
+        return run_serve(args)
     if args.command == "search":
         query, scoring = search_inputs(args, command_parser)
         return run_search(args, query, scoring)

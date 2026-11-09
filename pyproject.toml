@@ -11,6 +11,8 @@ dependencies = [
   "sqlalchemy>=2.0,<3",
   "psycopg[binary]>=3.2,<4",
   "alembic>=1.16,<2",
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.32,<1",
 ]
 
 [project.scripts]

@@ -13,7 +13,7 @@ from liblens.ingestion import rebuild
 def test_help_exposes_scoped_commands():
     result = subprocess.run(['uv', 'run', 'liblens', '--help'], capture_output=True, text=True)
     assert result.returncode == 0
-    assert '{crawl,rebuild,import,export,verify,ingest,search,prepare-embeddings}' in result.stdout
+    assert '{crawl,rebuild,import,export,verify,ingest,search,prepare-embeddings,serve}' in result.stdout
     assert 'headless Chromium' in result.stdout
 
 
