@@ -16,6 +16,7 @@ from liblens.artifacts import IntegrityError
 from liblens.errors import UserFacingError
 from liblens.search import (
     CATEGORIES,
+    MAX_RRF_K,
     BM25Config,
     CanonicalCategory,
     HybridSearchResponse,
@@ -49,7 +50,7 @@ class SearchParams(BaseModel):
     evidence_k: int = Field(default=3, ge=1, le=MAX_EVIDENCE_K)
     k1: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     b: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
-    rrf_k: int | None = Field(default=None, ge=0)
+    rrf_k: int | None = Field(default=None, ge=0, le=MAX_RRF_K)
 
     @model_validator(mode="after")
     def parameters_match_mode(self) -> Self:

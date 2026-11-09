@@ -22,7 +22,12 @@ from liblens.errors import UserFacingError
 from liblens.hybrid import HybridIndex
 from liblens.lexical import LexicalIndex
 from liblens.search import BM25Config, RRFConfig, SearchQuery
-from liblens.service import MISSING_EMBEDDINGS, CorpusSelection, RetrievalService
+from liblens.service import (
+    MISSING_EMBEDDINGS,
+    CorpusSelection,
+    RetrievalService,
+    SemanticStatus,
+)
 
 
 @pytest.fixture
@@ -176,6 +181,67 @@ def test_incomplete_cache_entries_are_integrity_failures_not_missing(
     )
     with pytest.raises(IntegrityError):
         service.search(SearchQuery(text="tables"), mode="semantic")
+
+
+def malformed_json(entry):
+    (entry / "manifest.json").write_text("{not json")
+
+
+def invalid_manifest(entry):
+    manifest = json.loads((entry / "manifest.json").read_text())
+    manifest["vectors_sha256"] = "not-a-digest"
+    (entry / "manifest.json").write_text(json.dumps(manifest))
+
+
+def entry_is_a_file(entry):
+    for child in entry.iterdir():
+        child.unlink()
+    entry.rmdir()
+    entry.write_text("not a directory")
+
+
+def malformed_vectors(entry):
+    from liblens.models import canonical, digest
+
+    body = b"{not json\n"
+    manifest = embedding_cache.EmbeddingManifest.model_validate_json(
+        (entry / "manifest.json").read_bytes()
+    ).model_copy(update={"vectors_size": len(body), "vectors_sha256": digest(body)})
+    (entry / "vectors.jsonl").write_bytes(body)
+    (entry / "manifest.json").write_bytes(canonical(manifest) + b"\n")
+
+
+@pytest.mark.parametrize("damage", [malformed_json, invalid_manifest, entry_is_a_file,
+                                    malformed_vectors])
+def test_every_corrupt_entry_degrades_semantic_search_alike(corpus_factory, tmp_path, damage):
+    # A damaged manifest used to escape as JSONDecodeError/ValidationError/OSError, so
+    # serve refused to start (taking BM25 down) while damaged vectors only degraded.
+    corpora = two_libraries(corpus_factory)
+    encoder = FakeEncoder()
+    prepare_embeddings(corpora, cache_dir=tmp_path, encoder=encoder)
+    damage(embedding_path(tmp_path, corpora[0].snapshot_id, encoder.config))
+    with pytest.raises(IntegrityError) as error:
+        load_embeddings(corpora, cache_dir=tmp_path)
+    assert str(tmp_path) not in str(error.value)
+    service = RetrievalService(corpora, embedding_cache=tmp_path, encoder=encoder)
+    assert service.semantic_status() == SemanticStatus(
+        available=False, detail="Prepared passage embeddings failed integrity checks.",
+    )
+    assert service.search(SearchQuery(text="tables")).hits
+
+
+def test_missing_vectors_are_reported_without_revalidating_the_corpus(
+    corpus_factory, tmp_path, monkeypatch,
+):
+    service = RetrievalService(two_libraries(corpus_factory), embedding_cache=tmp_path,
+                               encoder=FakeEncoder())
+
+    def full_load(*args, **kwargs):
+        raise AssertionError("absent vectors must be detected before a full load")
+
+    monkeypatch.setattr(embedding_cache, "load_semantic_index", full_load)
+    for _ in range(3):
+        assert service.semantic_status().detail == MISSING_EMBEDDINGS
 
 
 def test_absent_entry_is_missing_and_still_a_file_not_found_error(corpus_factory, tmp_path):

@@ -10,11 +10,12 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from harness import Workspace, free_port, liblens
+from harness import Server, Workspace, free_port, liblens
 
 from liblens.search import CATEGORIES
 from liblens.service import MISSING_EMBEDDINGS
@@ -284,3 +285,28 @@ def test_a_tampered_bundle_is_rejected_by_search_and_serve(workspace, bundle_cop
     assert serve.code == 1
     assert serve.report["outcome"] == "failed"
     assert serve.report["error"].startswith("IntegrityError")
+
+
+def test_a_corrupt_vector_manifest_degrades_semantic_search_but_serves_bm25(
+    workspace, server, prepared, tmp_path,
+):
+    # Damaged vectors and a damaged manifest must fail alike: semantic search reports
+    # an integrity failure and BM25 keeps serving, rather than serve refusing to start.
+    cache = tmp_path / "embeddings"
+    shutil.copytree(workspace.root / "embeddings", cache)
+    (manifest,) = [path for path in cache.rglob("manifest.json")
+                   if workspace.rebuilds["pymupdf"].report["result"]["snapshot_id"] in str(path)]
+    manifest.write_text("{not json")
+    damaged = Server(workspace, *workspace.selection(cache=cache))
+    try:
+        assert damaged.get("/api/health").json()["semantic"] == {
+            "available": False, "detail": "Prepared passage embeddings failed integrity checks.",
+        }
+        response = damaged.get("/api/search", query="open a PDF", mode="hybrid")
+        assert response.status == 500
+        assert response.json() == {"detail": "Search artifacts failed integrity checks."}
+        query = {"query": "open a PDF document", "top_k": 3}
+        assert damaged.get("/api/search", **query).json()["result"] == \
+            server.get("/api/search", **query).json()["result"]
+    finally:
+        damaged.stop()

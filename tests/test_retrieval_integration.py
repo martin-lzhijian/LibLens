@@ -116,6 +116,8 @@ def test_bm25_default_and_explicit_mode_do_not_construct_encoder(
 @pytest.mark.parametrize("options", [
     ["search", "--query", "x", "--mode", "unknown"],
     ["search", "--query", "x", "--mode", "hybrid", "--rrf-k", "-1"],
+    ["search", "--query", "x", "--mode", "hybrid", "--rrf-k", "10001"],
+    ["search", "--query", "x", "--mode", "hybrid", "--rrf-k", "9" * 400],
     ["prepare-embeddings"],
     ["prepare-embeddings", "--snapshot", "invalid"],
     ["prepare-embeddings", "--snapshot", "a" * 64, "--snapshot", "a" * 64],

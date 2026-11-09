@@ -294,7 +294,9 @@ async function search(params, { push = false } = {}) {
   setStatus(`Searching with ${MODE_NAMES[params.get("mode") || "bm25"]}…`, true);
   try {
     const { response, body } = await getJson(`/api/search?${params.toString()}`, controller.signal);
-    if (activeRequest !== controller) return;
+    // getJson turns an abort during body parsing into body === null, and Back to the
+    // intro aborts without starting a new request, so check the signal itself as well.
+    if (controller.signal.aborted || activeRequest !== controller) return;
     if (!response.ok) {
       setStatus("");
       const titles = { 422: "Check the search settings", 503: "This mode is not available yet" };
@@ -374,10 +376,13 @@ async function loadHealth() {
 
 async function start() {
   renderExamples();
-  const loaded = await Promise.allSettled([loadCategories(), loadHealth()]);
-  if (loaded.some((result) => result.status === "rejected")) {
+  const indexError = () => {
     $("#index-info").textContent = "Could not load index details from the server.";
-  }
+  };
+  // Searching does not depend on health, so a shared link need not wait for it.
+  loadHealth().catch(indexError);
+  // The category select must be populated before the URL's category can be shown.
+  await loadCategories().catch(indexError);
   // The form is the source of truth: values the controls cannot show fall back to defaults.
   writeForm(new URLSearchParams(window.location.search));
   if (queryInput.value.trim()) search(readForm());

@@ -25,7 +25,7 @@ from liblens.ingestion import (
     rebuild,
 )
 from liblens.models import SOURCE_FILES, canonical, load_sources, utc_now
-from liblens.search import CATEGORIES, BM25Config, RRFConfig, SearchQuery
+from liblens.search import CATEGORIES, MAX_RRF_K, BM25Config, RRFConfig, SearchQuery
 from liblens.service import CorpusSelection, RetrievalService
 
 
@@ -83,10 +83,8 @@ def search_inputs(args, command_parser: argparse.ArgumentParser) -> tuple[Search
             f"--{item['loc'][0].replace('_', '-')}: {item['msg']}" for item in error.errors()
         )
         command_parser.error(detail)
-    try:
-        RRFConfig(k=args.rrf_k)
-    except ValidationError:
-        command_parser.error("--rrf-k must be a nonnegative integer")
+    if not 0 <= args.rrf_k <= MAX_RRF_K:
+        command_parser.error(f"--rrf-k must be an integer from 0 to {MAX_RRF_K}")
     validate_selection(args, command_parser)
     return query, scoring
 

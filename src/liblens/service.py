@@ -134,9 +134,22 @@ class RetrievalService:
     def _semantic_index(self):
         with self._semantic_lock:
             if self._semantic is None:
-                from liblens.embedding_cache import EmbeddingCacheMissing, load_semantic_index
+                from liblens.embedding_cache import (
+                    EmbeddingCacheMissing,
+                    embedding_path,
+                    load_semantic_index,
+                )
                 from liblens.hybrid import HybridIndex
 
+                # Failures are not memoized, so health checks retry this. Check for absent
+                # entries first: a full load revalidates every corpus before finding none.
+                config = self.encoder.config
+                for corpus in self._corpora:
+                    entry = embedding_path(self._embedding_cache, corpus.snapshot_id, config)
+                    if not entry.exists() and not entry.is_symlink():
+                        raise UserFacingError(MISSING_EMBEDDINGS) from EmbeddingCacheMissing(
+                            f"No prepared embeddings for snapshot {corpus.snapshot_id}"
+                        )
                 try:
                     semantic = load_semantic_index(
                         self._corpora, cache_dir=self._embedding_cache, encoder=self.encoder,

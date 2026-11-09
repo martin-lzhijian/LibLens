@@ -15,7 +15,7 @@ from test_service import two_libraries
 from liblens import cli, corpus_selection
 from liblens.api import MAX_TOP_K, WEB_DIR, create_app
 from liblens.embedding_cache import embedding_path, prepare_embeddings
-from liblens.search import CATEGORIES, BM25Config, RRFConfig, SearchQuery
+from liblens.search import CATEGORIES, MAX_RRF_K, BM25Config, RRFConfig, SearchQuery
 from liblens.service import MISSING_EMBEDDINGS, RetrievalService
 
 
@@ -74,6 +74,8 @@ def test_category_filter_is_applied(api):
     ({"query": "x", "b": 1.5}, "less than or equal to 1"),
     ({"query": "x", "k1": "nan"}, "finite number"),
     ({"query": "x", "rrf_k": -1, "mode": "hybrid"}, "greater than or equal to 0"),
+    ({"query": "x", "rrf_k": MAX_RRF_K + 1, "mode": "hybrid"}, f"less than or equal to {MAX_RRF_K}"),
+    ({"query": "x", "rrf_k": "9" * 400, "mode": "hybrid"}, f"less than or equal to {MAX_RRF_K}"),
     ({"query": "x", "mode": "dense"}, "'bm25', 'semantic' or 'hybrid'"),
     ({"query": "x", "category": "Web frameworks"}, "HTTP and networking"),
     ({"query": "x", "topk": 3}, "Extra inputs are not permitted"),

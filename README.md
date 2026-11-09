@@ -253,7 +253,7 @@ snapshot=085f8aa4524832d245c04af7a6744b3d2fba2b585eb880e893e35a6589ba52e0
 
 `prepare-embeddings` requires one or more explicit `--snapshot` values and uses only local model weights. Repeat `--snapshot` for multiple libraries. It verifies and reuses existing cache entries; corrupt entries fail rather than being replaced. Both commands support the existing `--source bundles|database` selection. `--bundle-dir` applies only to bundles; `--data-dir` controls corpus/report defaults. Model and embedding locations default independently to `data/models` and `data/embeddings`; override them explicitly for other locations.
 
-Normal search only loads prepared passage vectors and encodes queries locally. It never calls model preparation or passage preparation. Missing dependencies, weights, or vectors fail without an online retry or automatic regeneration. `--rrf-k` is a nonnegative integer (default 60) used by hybrid retrieval; `--k1` and `--b` apply to BM25 and hybrid. `--category`, `--top-k`, and `--evidence-k` work across all modes. Successful and failed operations produce the existing JSON reports in `<data-dir>/reports/`; search reports include their mode and semantic searches also record the embedding configuration.
+Normal search only loads prepared passage vectors and encodes queries locally. It never calls model preparation or passage preparation. Missing dependencies, weights, or vectors fail without an online retry or automatic regeneration. `--rrf-k` is an integer from 0 to 10000 (default 60) used by hybrid retrieval; `--k1` and `--b` apply to BM25 and hybrid. `--category`, `--top-k`, and `--evidence-k` work across all modes. Successful and failed operations produce the existing JSON reports in `<data-dir>/reports/`; search reports include their mode and semantic searches also record the embedding configuration.
 
 The same prepared artifacts can be used from Python:
 
@@ -360,7 +360,7 @@ curl "http://127.0.0.1:8000/api/search?query=extract%20tables%20from%20PDF&mode=
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /api/search` | Rank libraries. Parameters: `query` (1–500 characters), `mode` (`bm25`, `semantic`, `hybrid`; default `bm25`), `category` (canonical name), `top_k` (1–50, default 10), `evidence_k` (1–10, default 3), `k1`/`b` (bm25 and hybrid only), `rrf_k` (hybrid only). Returns `{mode, took_ms, result}`, where `result` is the same response model the CLI reports. |
+| `GET /api/search` | Rank libraries. Parameters: `query` (1–500 characters), `mode` (`bm25`, `semantic`, `hybrid`; default `bm25`), `category` (canonical name), `top_k` (1–50, default 10), `evidence_k` (1–10, default 3), `k1`/`b` (bm25 and hybrid only), `rrf_k` (0–10000, hybrid only). Returns `{mode, took_ms, result}`, where `result` is the same response model the CLI reports. |
 | `GET /api/libraries` | Selected libraries with canonical category, snapshot ID, and document/passage counts; optional `category` filter. |
 | `GET /api/categories` | All canonical categories with the number of selected libraries in each. |
 | `GET /api/health` | Snapshot IDs, index counts, and whether prepared vectors loaded (`semantic.available`, with the reason when not). |
