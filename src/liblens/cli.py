@@ -6,6 +6,7 @@ import json
 import os
 import re
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from time import perf_counter
 from urllib.parse import unquote, urlsplit
@@ -25,6 +26,7 @@ from liblens.ingestion import (
 )
 from liblens.models import SOURCE_FILES, canonical, load_sources, utc_now
 from liblens.search import CATEGORIES, BM25Config, RRFConfig, SearchQuery
+from liblens.service import CorpusSelection, RetrievalService
 
 
 def parser() -> argparse.ArgumentParser:
@@ -119,59 +121,62 @@ def search_error(error: Exception, args) -> str:
     return detail
 
 
-def run_search(args, query: SearchQuery | None = None, scoring: BM25Config | None = None) -> int:
-    from liblens.corpus_selection import load_bundle_corpora, load_database_corpora
-    from liblens.lexical import LexicalIndex
+def corpus_selection(args) -> CorpusSelection:
+    return CorpusSelection(
+        source=args.source, bundle_dir=args.bundle_dir or args.data_dir / "bundles",
+        database_url=args.database_url,
+        snapshot_ids=tuple(args.snapshot) if args.snapshot is not None else None,
+    )
 
+
+def run_prepare(args) -> int:
+    def operation(report: dict) -> None:
+        from liblens import embeddings
+        from liblens.embedding_cache import prepare_embeddings
+
+        prepared = prepare_embeddings(
+            corpus_selection(args).load(), cache_dir=args.embedding_cache,
+            encoder=embeddings.BGEEncoder(model_cache_dir=args.model_cache),
+        )
+        report["result"] = {
+            "snapshot_ids": [manifest.snapshot_id for manifest in prepared.manifests],
+            "embedding_config": prepared.config.model_dump(mode="json"),
+            "manifests": [manifest.model_dump(mode="json") for manifest in prepared.manifests],
+            "embedding_cache": str(args.embedding_cache),
+        }
+
+    return run_reported(args, operation)
+
+
+def run_search(args, query: SearchQuery, scoring: BM25Config) -> int:
+    def operation(report: dict) -> None:
+        service = RetrievalService.from_selection(
+            corpus_selection(args), embedding_cache=args.embedding_cache,
+            model_cache=args.model_cache,
+        )
+        # The CLI keeps accepting every scoring flag; only those of the mode are applied.
+        response = service.search(
+            query, mode=args.mode,
+            bm25=scoring if args.mode != "semantic" else None,
+            rrf=RRFConfig(k=args.rrf_k) if args.mode == "hybrid" else None,
+        )
+        if args.mode != "bm25":
+            report["embedding_config"] = service.embedding_config.model_dump(mode="json")
+        report["result"] = response.model_dump(mode="json")
+
+    return run_reported(args, operation, mode=args.mode)
+
+
+def run_reported(args, operation: Callable[[dict], None], **context) -> int:
+    """Run a multi-library operation and always write and print its JSON report."""
     started = perf_counter()
     report = {
         "run_id": str(uuid4()), "operation": args.command, "scope": "multi-library",
-        "source": args.source, "started_at": utc_now(),
+        "source": args.source, "started_at": utc_now(), **context,
     }
     exit_code = 0
     try:
-        snapshots = tuple(args.snapshot) if args.snapshot is not None else None
-        if args.source == "bundles":
-            corpora = load_bundle_corpora(args.bundle_dir or args.data_dir / "bundles", snapshot_ids=snapshots)
-        else:
-            corpora = load_database_corpora(database_url=args.database_url, snapshot_ids=snapshots)
-        if args.command == "prepare-embeddings":
-            from liblens.embedding_cache import prepare_embeddings
-            from liblens.embeddings import BGEEncoder
-
-            prepared = prepare_embeddings(corpora, cache_dir=args.embedding_cache,
-                                          encoder=BGEEncoder(model_cache_dir=args.model_cache))
-            report["result"] = {
-                "snapshot_ids": [manifest.snapshot_id for manifest in prepared.manifests],
-                "embedding_config": prepared.config.model_dump(mode="json"),
-                "manifests": [manifest.model_dump(mode="json") for manifest in prepared.manifests],
-                "embedding_cache": str(args.embedding_cache),
-            }
-        else:
-            if args.mode == "bm25":
-                response = LexicalIndex(corpora).search(query, scoring=scoring)
-            else:
-                from liblens.embedding_cache import load_semantic_index
-                from liblens.embeddings import BGEEncoder
-                from liblens.hybrid import HybridIndex
-
-                encoder = BGEEncoder(model_cache_dir=args.model_cache)
-                try:
-                    semantic = load_semantic_index(corpora, cache_dir=args.embedding_cache, encoder=encoder)
-                except FileNotFoundError as error:
-                    raise UserFacingError(
-                        "Prepared passage embeddings are missing. Run liblens prepare-embeddings "
-                        "with the same snapshots and --embedding-cache first."
-                    ) from error
-                if args.mode == "semantic":
-                    response = semantic.search(query)
-                else:
-                    response = HybridIndex(LexicalIndex(corpora), semantic).search(
-                        query, scoring=scoring, rrf=RRFConfig(k=args.rrf_k),
-                    )
-                report["embedding_config"] = encoder.config.model_dump(mode="json")
-            report["mode"] = args.mode
-            report["result"] = response.model_dump(mode="json")
+        operation(report)
         report["outcome"] = "succeeded"
     except Exception as error:
         report["outcome"] = "failed"
@@ -213,7 +218,7 @@ def main() -> int:
     args = command_parser.parse_args()
     if args.command == "prepare-embeddings":
         validate_selection(args, command_parser)
-        return run_search(args)
+        return run_prepare(args)
     if args.command == "search":
         query, scoring = search_inputs(args, command_parser)
         return run_search(args, query, scoring)
