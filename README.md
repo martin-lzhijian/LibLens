@@ -150,6 +150,13 @@ uv run pytest -q
 uv run ruff check src scripts tests migrations
 ```
 
+`tests/regression/` holds end-to-end regression flows, marked `regression`, that run the real CLI as separate processes and query a live `liblens serve` over HTTP. They store each library's saved DOM fixture as a capture, rebuild all six bundles with `liblens rebuild`, check BM25 rankings and evidence against expected results, prepare vectors and run semantic and hybrid search, check that the API returns exactly what the CLI returns and that the page's assets and API calls resolve, and check that missing vectors and tampered bundles fail the same way in the CLI and the API. They need no network, browser, database, or model weights: `tests/regression/offline_cli.py` substitutes a deterministic hashing encoder for BGE, so they test the semantic pipeline, not semantic quality. Run only these, or everything else:
+
+```bash
+uv run pytest -q -m regression
+uv run pytest -q -m "not regression"
+```
+
 ---
 
 ## 5. Search local library documentation

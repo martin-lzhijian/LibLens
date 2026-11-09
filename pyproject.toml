@@ -43,6 +43,7 @@ markers = [
   "integration: requires PostgreSQL",
   "browser: requires installed Chromium",
   "embedding_model: opt-in smoke tests requiring locally prepared BGE weights",
+  "regression: end-to-end flows through real CLI processes and a live API server",
 ]
 
 [tool.ruff]
