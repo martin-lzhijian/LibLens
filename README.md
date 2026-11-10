@@ -29,6 +29,8 @@ uv sync --locked
 uv run playwright install chromium
 ```
 
+`uv sync --locked` also installs the search API server (FastAPI and Uvicorn). Run it again after pulling changes to `uv.lock`: commands run through `.venv/bin/` do not sync the environment, and `liblens serve` fails without these packages. `uv sync` removes optional extras you do not request, so add `--extra semantic` if you use semantic retrieval (Section 5). Chromium is used only for crawling and `browser` tests, and PostgreSQL only for database sources and `integration` tests; searching local bundles, the API, and the web interface need neither.
+
 Start the local PostgreSQL 17 container (`127.0.0.1:55432`) and apply all database migrations:
 
 ```bash
@@ -365,7 +367,7 @@ curl "http://127.0.0.1:8000/api/search?query=extract%20tables%20from%20PDF&mode=
 | `GET /api/categories` | All canonical categories with the number of selected libraries in each. |
 | `GET /api/health` | Snapshot IDs, index counts, and whether prepared vectors loaded (`semantic.available`, with the reason when not). |
 
-Open `http://127.0.0.1:8000/` for the search interface: a task query box, a BM25/semantic/hybrid mode selector, a category filter, result and passage counts, and optional scoring parameters. Each ranked library shows its description, category and capability tags, supporting passages with heading paths and links to the original documentation, sourced code examples where available, and license attribution. Hybrid results also show each library's keyword and semantic ranks. Searches are reflected in the page URL, so a result page can be shared or reloaded. Semantic and hybrid modes are disabled, with the reason, when prepared vectors are not available. The page is plain HTML, CSS, and JavaScript in `src/liblens/web/` with no build step or external assets.
+Open `http://127.0.0.1:8000/` for the search interface: a task query box, a BM25/semantic/hybrid mode selector, a category filter, result and passage counts, and optional scoring parameters. Each ranked library shows its description, category and capability tags, supporting passages with heading paths and links to the original documentation, sourced code examples where available, and license attribution. Hybrid results also show each library's keyword and semantic ranks. Searches are reflected in the page URL, so a result page can be shared or reloaded. Once results are shown, changing the mode, category, or either count reruns the search; typed scoring parameters apply when you press Search. The category list shows names only; `/api/categories` reports how many indexed libraries each category has, not how many match a query. Semantic and hybrid modes are disabled, with the reason, when prepared vectors are not available. The page is plain HTML, CSS, and JavaScript in `src/liblens/web/` with no build step or external assets.
 
 Interactive OpenAPI documentation is at `/docs`. Unlike the CLI, the API rejects scoring parameters the selected mode does not use, and unknown parameters, with status 422. Semantic or hybrid requests without prepared vectors, or without the `semantic` extra or local model weights, return 503 with the same instructions as the CLI, while BM25 keeps working. Corrupt artifacts return a generic 500. Health checks vectors only; model weights load on the first semantic or hybrid query.
 

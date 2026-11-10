@@ -344,9 +344,10 @@ async function loadCategories() {
   const { response, body } = await getJson("/api/categories");
   if (!response.ok) throw new Error("categories");
   const select = form.elements.category;
+  // Names only: /api/categories counts indexed libraries, not query matches, so a
+  // count here would read as a number of results.
   for (const item of body) {
-    const label = `${item.category} (${item.libraries})`;
-    select.append(element("option", { text: label, attrs: { value: item.category } }));
+    select.append(element("option", { text: item.category, attrs: { value: item.category } }));
   }
 }
 
@@ -393,8 +394,16 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   search(readForm(), { push: true });
 });
+// Once results are shown, choices from fixed options rerun the search so the results
+// match the form. Typed scoring parameters still wait for Search.
+const RERUN_ON_CHANGE = new Set(["mode", "category", "top_k", "evidence_k"]);
+
 form.addEventListener("change", (event) => {
-  if (event.target.name === "mode") syncModeFields();
+  const name = event.target.name;
+  if (name === "mode") syncModeFields();
+  if (RERUN_ON_CHANGE.has(name) && intro.hidden && queryInput.value.trim()) {
+    search(readForm(), { push: true });
+  }
 });
 window.addEventListener("popstate", () => {
   writeForm(new URLSearchParams(window.location.search));
