@@ -1,0 +1,107 @@
+[
+  {
+    "id": "dev-01",
+    "split": "development",
+    "type": "capability",
+    "category": "Document parsing and extraction",
+    "text": "Extract text and tables from PDF files"
+  },
+  {
+    "id": "dev-02",
+    "split": "development",
+    "type": "task",
+    "category": "Serialization and validation",
+    "text": "Validate nested JSON data with a schema"
+  },
+  {
+    "id": "dev-03",
+    "split": "development",
+    "type": "task",
+    "category": "Data pipelines and workflow orchestration",
+    "text": "Schedule a workflow with dependent tasks and retries"
+  },
+  {
+    "id": "dev-04",
+    "split": "development",
+    "type": "capability",
+    "category": "HTTP and networking",
+    "text": "Crawl websites and follow links to collect data"
+  },
+  {
+    "id": "dev-05",
+    "split": "development",
+    "type": "task",
+    "category": "Databases and storage",
+    "text": "Store embeddings and search for similar vectors"
+  },
+  {
+    "id": "dev-06",
+    "split": "development",
+    "type": "capability",
+    "category": "Text processing and retrieval",
+    "text": "Identify people and organizations in natural language text"
+  },
+  {
+    "id": "dev-07",
+    "split": "development",
+    "type": "api",
+    "category": "Document parsing and extraction",
+    "text": "Convert PDF pages to images"
+  },
+  {
+    "id": "dev-08",
+    "split": "development",
+    "type": "api",
+    "category": "Serialization and validation",
+    "text": "Serialize Python objects and deserialize dictionaries"
+  },
+  {
+    "id": "dev-09",
+    "split": "development",
+    "type": "concept",
+    "category": "Data pipelines and workflow orchestration",
+    "text": "What is a DAG and how are tasks ordered?"
+  },
+  {
+    "id": "dev-10",
+    "split": "development",
+    "type": "task",
+    "category": "HTTP and networking",
+    "text": "Extract structured data from HTML using selectors"
+  },
+  {
+    "id": "dev-11",
+    "split": "development",
+    "type": "concept",
+    "category": "Databases and storage",
+    "text": "Nearest neighbor search for vector data"
+  },
+  {
+    "id": "dev-12",
+    "split": "development",
+    "type": "task",
+    "category": "Text processing and retrieval",
+    "text": "Tokenize text and find named entities"
+  },
+  {
+    "id": "dev-13",
+    "split": "development",
+    "type": "constraint",
+    "category": "HTTP and networking",
+    "text": "Make concurrent HTTP requests without blocking an asyncio application"
+  },
+  {
+    "id": "dev-14",
+    "split": "development",
+    "type": "constraint",
+    "category": "Serialization and validation",
+    "text": "Reject incoming data when required fields are missing or have invalid types"
+  },
+  {
+    "id": "dev-15",
+    "split": "development",
+    "type": "constraint",
+    "category": "Document parsing and extraction",
+    "text": "Read the text of a PDF page without converting it to an image"
+  }
+]

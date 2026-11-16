@@ -1,0 +1,30 @@
+[
+  {
+    "id": "diag-01",
+    "split": "held-out",
+    "type": "unsupported-diagnostic",
+    "category": "Document parsing and extraction",
+    "text": "Translate a scanned handwritten PDF into English using optical character recognition and neural machine translation"
+  },
+  {
+    "id": "diag-02",
+    "split": "held-out",
+    "type": "unsupported-diagnostic",
+    "category": "HTTP and networking",
+    "text": "Provision and manage a fleet of Kubernetes clusters for an HTTP service"
+  },
+  {
+    "id": "diag-03",
+    "split": "held-out",
+    "type": "unsupported-diagnostic",
+    "category": "Serialization and validation",
+    "text": "Prove that a Python program is free of all security vulnerabilities"
+  },
+  {
+    "id": "diag-04",
+    "split": "held-out",
+    "type": "unsupported-diagnostic",
+    "category": "Text processing and retrieval",
+    "text": "Generate a photorealistic image from a written prompt"
+  }
+]
