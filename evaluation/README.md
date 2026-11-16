@@ -97,7 +97,7 @@ The script does not enforce independent work; coordination is a team responsibil
 
    ```bash
    uv run --extra semantic python scripts/benchmark.py collect \
-     --selection evaluation/selection.json --queries evaluation/queries.json \
+     --selection evaluation/selection-30.json --queries evaluation/queries.json \
      --split development --out evaluation/output/dev
    ```
 
