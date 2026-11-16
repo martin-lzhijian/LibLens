@@ -381,3 +381,10 @@ Interactive OpenAPI documentation is at `/docs`. Unlike the CLI, the API rejects
 | `lancedb` | `sources/lancedb.toml` | Rolling OSS docs | 5 |
 | `spacy` | `sources/spacy.toml` | Rolling official docs | 4 |
 | `marshmallow` | `sources/marshmallow.toml` | Rolling maintenance docs (`3.x-line`) | 6 |
+
+### Evaluation and release workflow
+
+See [evaluation/README.md](evaluation/README.md) for the development query pilot,
+relevance rubric, double-blind judging instructions, benchmark runner, reproduction
+steps, and release checklist. The pilot queries are not a final held-out set; final
+judgments and comparisons require the team to freeze the corpus and retrieval settings.
