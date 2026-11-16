@@ -1,8 +1,137 @@
 # LibLens
 
-Reproducible Python documentation capture, deterministic extraction, immutable corpus storage, and BM25 library search. Source inventories cover **Apache Airflow**, **Scrapy**, **PyMuPDF**, **LanceDB (OSS)**, **spaCy**, and **Marshmallow**. An inventory is not evidence of a completed capture or verified six-library backend parity.
+LibLens searches Python library documentation by task and returns ranked libraries with source evidence. It supports BM25, semantic search, and hybrid retrieval. The repository has capture recipes for the 30 proposed libraries, plus Scrapy and LanceDB; a recipe alone does not establish corpus quality or reuse rights.
 
-Each collaborator runs their own local pipeline (headless Chromium + Beautiful Soup + local PostgreSQL 17 in Docker) from the checked-in `sources/*.toml` inventories. No shared cloud database is required.
+Each collaborator can search local snapshot bundles without a shared cloud database.
+
+## Start from a fresh checkout
+
+These instructions are for macOS or Linux, using a terminal from the repository root. You need Python 3.12 or newer, [uv](https://docs.astral.sh/uv/), and network access to install dependencies and download the model. Docker and PostgreSQL are optional for the local bundle workflow below.
+
+### 1. Get the code and install dependencies
+
+```bash
+git clone https://github.com/martin-lzhijian/LibLens.git
+cd LibLens
+# If the evaluation work has not been merged, switch to its shared branch:
+# git switch feat/evaluation
+uv sync --locked --extra semantic
+```
+
+Check that `evaluation/proposed_libraries.json` and `scripts/collect_corpus.py` exist. The branch owner must push the branch before others can use it. Include `--extra semantic` when running commands for semantic or hybrid search: a plain `uv sync` can remove optional dependencies.
+
+### 2. Obtain the 30-library corpus
+
+Choose **one** of these paths. The source settings describe how to capture documents; they do not contain the captured documents themselves.
+
+**A. Reproduce an existing corpus.** Obtain the exact bundle directories and their matching selection JSON from your team. Copy the bundle directories into `data/bundles/` and the selection into the checkout. Replace the example paths below with the actual paths supplied by your team:
+
+```bash
+mkdir -p data/bundles
+cp -R /path/to/shared/bundles/. data/bundles/
+cp /path/to/shared/selection-30.json evaluation/shared-selection.json
+export LIBLENS_SELECTION=evaluation/shared-selection.json
+```
+
+The checked-in `evaluation/selection-30.json` identifies one existing selection, but the associated bundles in `data/` are not committed and no shared download is currently configured. Check documentation reuse terms before sharing. A new crawl generally produces different snapshot IDs, so copying the same frozen bundles is necessary to reproduce an existing evaluation.
+
+**B. Capture a new local corpus.** Install Chromium, then capture the 30 proposed libraries. The collector writes a new selection only when every capture succeeds:
+
+```bash
+uv run --extra semantic playwright install chromium
+uv run --extra semantic python - <<'PY'
+import json
+import subprocess
+from pathlib import Path
+
+categories = json.loads(Path('evaluation/proposed_libraries.json').read_text())
+libraries = [slug for entries in categories.values() for slug in entries]
+command = ['.venv/bin/python', 'scripts/collect_corpus.py', '--libraries', *libraries,
+           '--out', 'evaluation/local-selection.json']
+subprocess.run(command, check=True)
+PY
+export LIBLENS_SELECTION=evaluation/local-selection.json
+```
+
+Live capture needs network access and may take a long time. Websites, page layouts, redirects, robots policies, and content can change, so a capture can fail. Inspect the printed error and `data/reports/`; resolve failures before retrying. The collector refuses to overwrite an existing selection: choose a new output path if needed. This creates a new corpus, not an identical replay of a teammate's existing snapshots.
+
+Verify the selected bundles:
+
+```bash
+uv run --extra semantic python - <<'PY'
+import json
+import os
+from pathlib import Path
+from liblens.corpus_selection import load_bundle_corpora
+
+selection = json.loads(Path(os.environ['LIBLENS_SELECTION']).read_text())
+corpora = load_bundle_corpora(Path('data/bundles'), snapshot_ids=tuple(selection.values()))
+actual = {c.manifest.capture.spec.library.slug: c.snapshot_id for c in corpora}
+if actual != selection or len(actual) != 30:
+    raise SystemExit('Selection must match 30 distinct, available library bundles')
+print('Verified libraries:', len(actual))
+for slug in sorted(actual):
+    print(slug)
+PY
+```
+
+### 3. Prepare the model and passage vectors
+
+Download the pinned model once, then prepare vectors for the selected snapshots. Preparation may take several minutes and requires disk space:
+
+```bash
+uv run --extra semantic python -c \
+  "from liblens.embeddings import prepare_bge_model; prepare_bge_model()"
+
+uv run --extra semantic python - <<'PY'
+import json
+import os
+import subprocess
+from pathlib import Path
+
+selection = json.loads(Path(os.environ['LIBLENS_SELECTION']).read_text())
+command = ['.venv/bin/liblens', 'prepare-embeddings']
+for snapshot in selection.values():
+    command.extend(['--snapshot', snapshot])
+subprocess.run(command, check=True)
+PY
+```
+
+The model download needs network access. Searches use saved vectors and model files locally. Changing the selection or embedding configuration may require preparing vectors again.
+
+### 4. Start the application and search
+
+Keep the server terminal open:
+
+```bash
+uv run --extra semantic python - <<'PY'
+import json
+import os
+from pathlib import Path
+
+selection = json.loads(Path(os.environ['LIBLENS_SELECTION']).read_text())
+command = ['.venv/bin/liblens', 'serve']
+for snapshot in selection.values():
+    command.extend(['--snapshot', snapshot])
+os.execv(command[0], command)
+PY
+```
+
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/), search for `extract tables from PDF`, and select BM25, semantic, or hybrid. [The library endpoint](http://127.0.0.1:8000/api/libraries) lists the loaded libraries. Press `Ctrl+C` in the server terminal to stop it. If you open a new terminal, export `LIBLENS_SELECTION` again.
+
+### 5. Run the development evaluation
+
+```bash
+uv run --extra semantic python scripts/benchmark.py collect \
+  --selection "$LIBLENS_SELECTION" --queries evaluation/queries.json \
+  --split development --out evaluation/output/dev
+```
+
+This runs the three modes on 15 development queries and creates `judgment_sheet.csv` and `run.json`. Use a new `--out` directory for each run: the command overwrites files with those names in an existing directory. Give two judges separate copies of the sheet; keep the matching run file for scoring. See [evaluation/README.md](evaluation/README.md) for the judging protocol, held-out queries, and scoring. A new capture is a different corpus, so it does not reproduce a run made with another selection.
+
+## Further setup and ingestion options
+
+The remaining sections describe PostgreSQL, individual captures, and lower-level search options. They are not required for the local bundle quickstart above.
 
 ---
 
@@ -371,7 +500,7 @@ Open `http://127.0.0.1:8000/` for the search interface: a task query box, a BM25
 
 Interactive OpenAPI documentation is at `/docs`. Unlike the CLI, the API rejects scoring parameters the selected mode does not use, and unknown parameters, with status 422. Semantic or hybrid requests without prepared vectors, or without the `semantic` extra or local model weights, return 503 with the same instructions as the CLI, while BM25 keeps working. Corrupt artifacts return a generic 500. Health checks vectors only; model weights load on the first semantic or hybrid query.
 
-## Supported Libraries & Source Inventories
+## Original Six-Library Source Inventories
 
 | Library (`--library`) | Inventory File | Version Strategy | Selected Pages |
 | :--- | :--- | :--- | ---: |
