@@ -1,0 +1,37 @@
+schema_version = 1
+[library]
+slug = "pydantic"
+package_name = "pydantic"
+name = "Pydantic"
+description = "Pydantic Python documentation."
+category = "Serialization and validation"
+capability_tags = ["validation", "schemas"]
+version = "rolling-2026-11-16"
+official_url = "https://pydantic.dev/"
+license_name = "unverified"
+license_url = "https://pydantic.dev/"
+license_evidence = "Documentation reuse terms have not yet been verified; local evaluation only pending review."
+attribution = "Pydantic documentation; see the official website."
+[profile]
+name = "pydantic-docs-v1"
+article_selector = "main"
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".viewcode-link", ".copybtn"]
+resource_origins = ["https://pydantic.dev"]
+resource_path_prefixes = ["/"]
+[capture]
+user_agent = "LibLens/0.1 (bounded documentation research)"
+max_attempts = 1
+navigation_timeout_ms = 20000
+[transform]
+version = "docs-v1"
+target_words = 350
+[[pages]]
+key = "page-1"
+path = "docs/validation/latest/get-started/"
+purpose = "Pydantic Validation"
+expected_markers = ["Pydantic Validation"]
+[[pages]]
+key = "page-2"
+path = "docs/validation/latest/concepts/models/"
+purpose = "Models"
+expected_markers = ["Models"]

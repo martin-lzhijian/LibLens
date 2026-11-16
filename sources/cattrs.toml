@@ -1,0 +1,35 @@
+schema_version = 1
+[library]
+slug = "cattrs"
+package_name = "cattrs"
+name = "cattrs"
+description = "cattrs Python documentation."
+category = "Serialization and validation"
+capability_tags = ["serialization", "validation"]
+version = "rolling-2026-11-16"
+official_url = "https://catt.rs/en/stable/"
+license_name = "unverified"
+license_url = "https://catt.rs/en/stable/"
+license_evidence = "Documentation reuse terms have not yet been verified; local evaluation only pending review."
+attribution = "cattrs documentation; see the official website."
+[profile]
+name = "cattrs-docs-v1"
+article_selector = "article[role=\"main\"]"
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".viewcode-link", ".copybtn"]
+resource_origins = ["https://catt.rs"]
+resource_path_prefixes = ["/en/stable/_static/", "/en/stable/_images/"]
+[capture]
+user_agent = "LibLens/0.1 (bounded documentation research)"
+[transform]
+version = "docs-v1"
+target_words = 350
+[[pages]]
+key = "page-1"
+path = ""
+purpose = "cattrs : Flexible Object Serialization and Validation"
+expected_markers = ["Flexible Object Serialization and Validation"]
+[[pages]]
+key = "page-2"
+path = "usage.html"
+purpose = "Advanced Examples"
+expected_markers = ["Advanced Examples"]

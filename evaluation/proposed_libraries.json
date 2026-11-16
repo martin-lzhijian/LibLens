@@ -1,0 +1,8 @@
+{
+  "HTTP and networking": ["requests", "httpx", "aiohttp", "urllib3", "treq"],
+  "Serialization and validation": ["pydantic", "marshmallow", "jsonschema", "msgspec", "cattrs"],
+  "Document parsing and extraction": ["pypdf", "pdfplumber", "pymupdf", "python-docx", "beautifulsoup4"],
+  "Databases and storage": ["sqlalchemy", "peewee", "psycopg", "pymongo", "redis-py"],
+  "Text processing and retrieval": ["rapidfuzz", "regex", "nltk", "spacy", "rank-bm25"],
+  "Data pipelines and workflow orchestration": ["airflow", "dagster", "prefect", "luigi", "kedro"]
+}

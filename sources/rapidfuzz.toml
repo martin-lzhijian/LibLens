@@ -1,0 +1,37 @@
+schema_version = 1
+[library]
+slug = "rapidfuzz"
+package_name = "rapidfuzz"
+name = "RapidFuzz"
+description = "RapidFuzz Python documentation."
+category = "Text processing and retrieval"
+capability_tags = ["fuzzy-matching", "text-similarity"]
+version = "rolling-2026-11-16"
+official_url = "https://rapidfuzz.github.io/RapidFuzz/"
+license_name = "unverified"
+license_url = "https://rapidfuzz.github.io/RapidFuzz/"
+license_evidence = "Documentation reuse terms have not yet been verified; local evaluation only pending review."
+attribution = "RapidFuzz documentation; see the official website."
+[profile]
+name = "rapidfuzz-docs-v1"
+article_selector = "article[role=\"main\"]"
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".viewcode-link", ".copybtn"]
+resource_origins = ["https://rapidfuzz.github.io"]
+resource_path_prefixes = ["/"]
+[capture]
+user_agent = "LibLens/0.1 (bounded documentation research)"
+max_attempts = 1
+navigation_timeout_ms = 20000
+[transform]
+version = "docs-v1"
+target_words = 350
+[[pages]]
+key = "page-1"
+path = "Usage/index.html"
+purpose = "Usage"
+expected_markers = ["Usage"]
+[[pages]]
+key = "page-2"
+path = "Usage/fuzz.html"
+purpose = "rapidfuzz.fuzz"
+expected_markers = ["rapidfuzz.fuzz"]

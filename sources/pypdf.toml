@@ -1,0 +1,35 @@
+schema_version = 1
+[library]
+slug = "pypdf"
+package_name = "pypdf"
+name = "pypdf"
+description = "pypdf Python documentation."
+category = "Document parsing and extraction"
+capability_tags = ["pdf", "document-processing"]
+version = "rolling-2026-11-16"
+official_url = "https://pypdf.readthedocs.io/en/stable/"
+license_name = "unverified"
+license_url = "https://pypdf.readthedocs.io/en/stable/"
+license_evidence = "Documentation reuse terms have not yet been verified; local evaluation only pending review."
+attribution = "pypdf documentation; see the official website."
+[profile]
+name = "pypdf-docs-v1"
+article_selector = "div.document"
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".viewcode-link", ".copybtn"]
+resource_origins = ["https://pypdf.readthedocs.io"]
+resource_path_prefixes = ["/en/stable/_static/", "/en/stable/_images/"]
+[capture]
+user_agent = "LibLens/0.1 (bounded documentation research)"
+[transform]
+version = "docs-v1"
+target_words = 350
+[[pages]]
+key = "page-1"
+path = ""
+purpose = "Welcome to pypdf"
+expected_markers = ["Welcome to pypdf"]
+[[pages]]
+key = "page-2"
+path = "user/installation.html"
+purpose = "Installation"
+expected_markers = ["Installation"]

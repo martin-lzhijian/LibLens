@@ -1,0 +1,40 @@
+schema_version = 1
+[library]
+slug = "redis-py"
+package_name = "redis"
+name = "redis-py"
+description = "redis-py Python documentation."
+category = "Databases and storage"
+capability_tags = ["redis", "database-client"]
+version = "rolling-2026-11-16"
+official_url = "https://redis.readthedocs.io/en/stable/"
+license_name = "unverified"
+license_url = "https://redis.readthedocs.io/en/stable/"
+license_evidence = "Documentation reuse terms have not yet been verified; local evaluation only pending review."
+attribution = "redis-py documentation; see the official website."
+[profile]
+name = "redis-py-docs-v1"
+article_selector = "article[role=\"main\"]"
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".viewcode-link", ".copybtn"]
+resource_origins = ["https://redis.readthedocs.io"]
+resource_path_prefixes = ["/en/stable/_static/", "/en/stable/_images/"]
+[capture]
+user_agent = "LibLens/0.1 (bounded documentation research)"
+[transform]
+version = "docs-v1"
+target_words = 350
+[[pages]]
+key = "page-1"
+path = ""
+purpose = "redis-py - Python Client for Redis"
+expected_markers = ["redis-py - Python Client for Redis"]
+[[pages]]
+key = "page-2"
+path = "examples/connection_examples.html"
+purpose = "Connection Examples"
+expected_markers = ["Connection Examples"]
+[[pages]]
+key = "page-3"
+path = "examples/asyncio_examples.html"
+purpose = "Asyncio Examples"
+expected_markers = ["Asyncio Examples"]
