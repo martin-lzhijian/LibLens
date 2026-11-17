@@ -18,7 +18,7 @@ def test_help_exposes_scoped_commands():
 
 
 def test_other_library_rejected_before_capture(tmp_path):
-    result = subprocess.run(['uv', 'run', 'liblens', 'crawl', '--library', 'luigi', '--data-dir', str(tmp_path)], capture_output=True, text=True)
+    result = subprocess.run(['uv', 'run', 'liblens', 'crawl', '--library', 'not-a-supported-library', '--data-dir', str(tmp_path)], capture_output=True, text=True)
     assert result.returncode == 2
     assert 'invalid choice' in result.stderr
     assert not list(tmp_path.iterdir())
