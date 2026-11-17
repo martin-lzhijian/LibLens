@@ -50,6 +50,11 @@ command = ['.venv/bin/python', 'scripts/collect_corpus.py', '--libraries', *libr
            '--out', 'evaluation/local-selection.json']
 subprocess.run(command, check=True)
 PY
+```
+
+Only if the collector ends successfully with `Wrote 30 snapshots`, select the new file:
+
+```bash
 export LIBLENS_SELECTION=evaluation/local-selection.json
 ```
 

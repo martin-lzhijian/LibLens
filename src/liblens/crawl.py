@@ -137,6 +137,16 @@ class _Policy:
             "&type=watch&count=true&size=large"
         ):
             fatal = False
+        if self.spec.library.slug == "aiohttp" and url == (
+            "https://ghbtns.com/github-btn.html?user=aio-libs&repo=aiohttp"
+            "&type=star&count=true&size=large&v=2"
+        ):
+            fatal = False
+        if self.spec.library.slug == "peewee" and url == (
+            "https://ghbtns.com/github-btn.html?user=coleifer&repo=peewee"
+            "&type=watch&count=true&size=large&v=2"
+        ):
+            fatal = False
         if self.spec.library.slug == "kedro" and url == "https://www.youtube.com/embed/YBY2Lcz7Gw4":
             fatal = False
         message = f"Blocked {reason}: {url}"
