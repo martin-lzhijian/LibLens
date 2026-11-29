@@ -41,7 +41,7 @@ target_words = 350
 key = "overview"
 path = "index.html"
 purpose = "Library overview and observed rolling documentation version"
-expected_markers = ["Welcome to PyMuPDF", "high-performance Python library"]
+expected_markers = ["Welcome to PyMuPDF", "extracting, rendering and editing PDFs"]
 expect_code = false
 
 [[pages]]

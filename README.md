@@ -6,19 +6,17 @@ Each collaborator can search local snapshot bundles without a shared cloud datab
 
 ## Start from a fresh checkout
 
-These instructions are for macOS or Linux, using a terminal from the repository root. You need Python 3.12 or newer, [uv](https://docs.astral.sh/uv/), and network access to install dependencies and download the model. Docker and PostgreSQL are optional for the local bundle workflow below.
+These instructions are for macOS or Linux, using a terminal from the repository root. Use [uv](https://docs.astral.sh/uv/) and Python 3.12 for the three search modes. The locked PyTorch release has no Python 3.15 wheel for Apple Silicon. The first setup requires network access for dependencies, Chromium if you crawl, and the model. Docker and PostgreSQL are optional for the local bundle workflow below.
 
 ### 1. Get the code and install dependencies
 
 ```bash
-git clone https://github.com/martin-lzhijian/LibLens.git
+git clone --branch feat/evaluation https://github.com/martin-lzhijian/LibLens.git
 cd LibLens
-# If the evaluation work has not been merged, switch to its shared branch:
-# git switch feat/evaluation
-uv sync --locked --extra semantic
+uv sync --python 3.12 --locked --extra semantic
 ```
 
-Check that `evaluation/proposed_libraries.json` and `scripts/collect_corpus.py` exist. The branch owner must push the branch before others can use it. Include `--extra semantic` when running commands for semantic or hybrid search: a plain `uv sync` can remove optional dependencies.
+The sync command selects Python 3.12 for the project environment. Keep `--extra semantic` on subsequent `uv run` commands that use semantic or hybrid retrieval.
 
 ### 2. Obtain the 30-library corpus
 
@@ -142,7 +140,7 @@ The remaining sections describe PostgreSQL, individual captures, and lower-level
 
 ## Prerequisites
 
-- **Python** `>= 3.12`
+- **Python** 3.12 for the setup below
 - **[uv](https://docs.astral.sh/uv/)** (package & virtual environment manager)
 - **Docker** (with `docker compose` for local PostgreSQL 17 + `pgvector`)
 
@@ -159,7 +157,7 @@ cp .env.example .env
 Install locked Python dependencies and the headless Chromium browser used by Playwright:
 
 ```bash
-uv sync --locked
+uv sync --python 3.12 --locked
 uv run playwright install chromium
 ```
 
@@ -363,7 +361,7 @@ The CLI and Python evaluation workflow support BM25, local BGE semantic retrieva
 Install the optional, locked CPU dependencies, then prepare the model once with network access:
 
 ```bash
-uv sync --locked --extra semantic
+uv sync --python 3.12 --locked --extra semantic
 uv run --extra semantic python -c "from liblens.embeddings import prepare_bge_model; prepare_bge_model()"
 ```
 
