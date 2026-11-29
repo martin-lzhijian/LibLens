@@ -1,0 +1,32 @@
+schema_version = 1
+[library]
+slug = "beautifulsoup4"
+package_name = "beautifulsoup4"
+name = "Beautiful Soup"
+description = "Beautiful Soup Python documentation."
+category = "Document parsing and extraction"
+capability_tags = ["html", "parsing"]
+version = "rolling-2026-11-16"
+official_url = "https://www.crummy.com/software/BeautifulSoup/bs4/doc/"
+license_name = "unverified"
+license_url = "https://www.crummy.com/software/BeautifulSoup/bs4/doc/"
+license_evidence = "Documentation reuse terms have not yet been verified; local evaluation only pending review."
+attribution = "Beautiful Soup documentation; see the official website."
+[profile]
+name = "beautifulsoup4-docs-v1"
+article_selector = "div.body[role=\"main\"]"
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".viewcode-link", ".copybtn"]
+resource_origins = ["https://www.crummy.com"]
+resource_path_prefixes = ["/"]
+[capture]
+user_agent = "LibLens/0.1 (bounded documentation research)"
+max_attempts = 1
+navigation_timeout_ms = 20000
+[transform]
+version = "docs-v1"
+target_words = 350
+[[pages]]
+key = "page-1"
+path = ""
+purpose = "Beautiful Soup Documentation"
+expected_markers = ["Beautiful Soup Documentation"]

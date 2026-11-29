@@ -1,0 +1,35 @@
+schema_version = 1
+[library]
+slug = "nltk"
+package_name = "nltk"
+name = "NLTK"
+description = "NLTK Python documentation."
+category = "Text processing and retrieval"
+capability_tags = ["natural-language-processing", "tokenization"]
+version = "rolling-2026-11-16"
+official_url = "https://www.nltk.org/"
+license_name = "unverified"
+license_url = "https://www.nltk.org/"
+license_evidence = "Documentation reuse terms have not yet been verified; local evaluation only pending review."
+attribution = "NLTK documentation; see the official website."
+[profile]
+name = "nltk-docs-v1"
+article_selector = "body"
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".viewcode-link", ".copybtn"]
+resource_origins = ["https://www.nltk.org"]
+resource_path_prefixes = ["/_static/", "/_images/"]
+[capture]
+user_agent = "LibLens/0.1 (bounded documentation research)"
+[transform]
+version = "docs-v1"
+target_words = 350
+[[pages]]
+key = "page-1"
+path = ""
+purpose = "NLTK"
+expected_markers = ["NLTK"]
+[[pages]]
+key = "page-2"
+path = "howto.html"
+purpose = "NLTK"
+expected_markers = ["NLTK"]

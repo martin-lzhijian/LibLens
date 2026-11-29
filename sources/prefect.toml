@@ -1,0 +1,37 @@
+schema_version = 1
+[library]
+slug = "prefect"
+package_name = "prefect"
+name = "Prefect"
+description = "Prefect Python documentation."
+category = "Data pipelines and workflow orchestration"
+capability_tags = ["workflow-orchestration", "data-pipelines"]
+version = "rolling-2026-11-16"
+official_url = "https://www.prefect.io/"
+license_name = "unverified"
+license_url = "https://www.prefect.io/"
+license_evidence = "Documentation reuse terms have not yet been verified; local evaluation only pending review."
+attribution = "Prefect documentation; see the official website."
+[profile]
+name = "prefect-docs-v1"
+article_selector = "main"
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".viewcode-link", ".copybtn"]
+resource_origins = ["https://www.prefect.io"]
+resource_path_prefixes = ["/"]
+[capture]
+user_agent = "LibLens/0.1 (bounded documentation research)"
+max_attempts = 1
+navigation_timeout_ms = 20000
+[transform]
+version = "docs-v1"
+target_words = 350
+[[pages]]
+key = "page-1"
+path = "docs/v3/get-started"
+purpose = "On this page"
+expected_markers = ["Prefect turns Python functions"]
+[[pages]]
+key = "page-2"
+path = "docs/v3/get-started/quickstart"
+purpose = "Quickstart"
+expected_markers = ["Quickstart"]

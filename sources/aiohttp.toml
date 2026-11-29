@@ -1,0 +1,40 @@
+schema_version = 1
+[library]
+slug = "aiohttp"
+package_name = "aiohttp"
+name = "aiohttp"
+description = "aiohttp Python documentation."
+category = "HTTP and networking"
+capability_tags = ["async-http", "http-client"]
+version = "rolling-2026-11-16"
+official_url = "https://docs.aiohttp.org/en/stable/"
+license_name = "unverified"
+license_url = "https://docs.aiohttp.org/en/stable/"
+license_evidence = "Documentation reuse terms have not yet been verified; local evaluation only pending review."
+attribution = "aiohttp documentation; see the official website."
+[profile]
+name = "aiohttp-docs-v1"
+article_selector = "div.body[role=\"main\"]"
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".viewcode-link", ".copybtn"]
+resource_origins = ["https://docs.aiohttp.org"]
+resource_path_prefixes = ["/en/stable/_static/", "/en/stable/_images/"]
+[capture]
+user_agent = "LibLens/0.1 (bounded documentation research)"
+[transform]
+version = "docs-v1"
+target_words = 350
+[[pages]]
+key = "page-1"
+path = ""
+purpose = "Welcome to AIOHTTP"
+expected_markers = ["Welcome to AIOHTTP"]
+[[pages]]
+key = "page-2"
+path = "client_quickstart.html"
+purpose = "Client Quickstart"
+expected_markers = ["Client Quickstart"]
+[[pages]]
+key = "page-3"
+path = "client_advanced.html"
+purpose = "Advanced Client Usage"
+expected_markers = ["Advanced Client Usage"]

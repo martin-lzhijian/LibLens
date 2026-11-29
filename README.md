@@ -1,14 +1,146 @@
 # LibLens
 
-Reproducible Python documentation capture, deterministic extraction, immutable corpus storage, and BM25 library search. Source inventories cover **Apache Airflow**, **Scrapy**, **PyMuPDF**, **LanceDB (OSS)**, **spaCy**, and **Marshmallow**. An inventory is not evidence of a completed capture or verified six-library backend parity.
+LibLens searches Python library documentation by task and returns ranked libraries with source evidence. It supports BM25, semantic search, and hybrid retrieval. The repository has capture recipes for the 30 proposed libraries, plus Scrapy and LanceDB; a recipe alone does not establish corpus quality or reuse rights.
 
-Each collaborator runs their own local pipeline (headless Chromium + Beautiful Soup + local PostgreSQL 17 in Docker) from the checked-in `sources/*.toml` inventories. No shared cloud database is required.
+Each collaborator can search local snapshot bundles without a shared cloud database.
+
+## Start from a fresh checkout
+
+These instructions are for macOS or Linux, using a terminal from the repository root. Use [uv](https://docs.astral.sh/uv/) and Python 3.12 for the three search modes. The locked PyTorch release has no Python 3.15 wheel for Apple Silicon. The first setup requires network access for dependencies, Chromium if you crawl, and the model. Docker and PostgreSQL are optional for the local bundle workflow below.
+
+### 1. Get the code and install dependencies
+
+```bash
+git clone https://github.com/martin-lzhijian/LibLens.git
+cd LibLens
+uv sync --python 3.12 --locked --extra semantic
+```
+
+The sync command selects Python 3.12 for the project environment. Keep `--extra semantic` on subsequent `uv run` commands that use semantic or hybrid retrieval.
+
+### 2. Obtain the 30-library corpus
+
+Choose **one** of these paths. The source settings describe how to capture documents; they do not contain the captured documents themselves.
+
+**A. Reproduce an existing corpus.** Obtain the exact bundle directories and their matching selection JSON from your team. Copy the bundle directories into `data/bundles/` and the selection into the checkout. Replace the example paths below with the actual paths supplied by your team:
+
+```bash
+mkdir -p data/bundles
+cp -R /path/to/shared/bundles/. data/bundles/
+cp /path/to/shared/selection-30.json evaluation/shared-selection.json
+export LIBLENS_SELECTION=evaluation/shared-selection.json
+```
+
+The checked-in `evaluation/selection-30.json` identifies one existing selection, but the associated bundles in `data/` are not committed and no shared download is currently configured. Check documentation reuse terms before sharing. A new crawl generally produces different snapshot IDs, so copying the same frozen bundles is necessary to reproduce an existing evaluation.
+
+**B. Capture a new local corpus.** Install Chromium, then capture the 30 proposed libraries. The collector writes a new selection only when every capture succeeds:
+
+```bash
+uv run --extra semantic playwright install chromium
+uv run --extra semantic python - <<'PY'
+import json
+import subprocess
+from pathlib import Path
+
+categories = json.loads(Path('evaluation/proposed_libraries.json').read_text())
+libraries = [slug for entries in categories.values() for slug in entries]
+command = ['.venv/bin/python', 'scripts/collect_corpus.py', '--libraries', *libraries,
+           '--out', 'evaluation/local-selection.json']
+subprocess.run(command, check=True)
+PY
+```
+
+Only if the collector ends successfully with `Wrote 30 snapshots`, select the new file:
+
+```bash
+export LIBLENS_SELECTION=evaluation/local-selection.json
+```
+
+Live capture needs network access and may take a long time. Websites, page layouts, redirects, robots policies, and content can change, so a capture can fail. Inspect the printed error and `data/reports/`; resolve failures before retrying. The collector refuses to overwrite an existing selection: choose a new output path if needed. This creates a new corpus, not an identical replay of a teammate's existing snapshots.
+
+Verify the selected bundles:
+
+```bash
+uv run --extra semantic python - <<'PY'
+import json
+import os
+from pathlib import Path
+from liblens.corpus_selection import load_bundle_corpora
+
+selection = json.loads(Path(os.environ['LIBLENS_SELECTION']).read_text())
+corpora = load_bundle_corpora(Path('data/bundles'), snapshot_ids=tuple(selection.values()))
+actual = {c.manifest.capture.spec.library.slug: c.snapshot_id for c in corpora}
+if actual != selection or len(actual) != 30:
+    raise SystemExit('Selection must match 30 distinct, available library bundles')
+print('Verified libraries:', len(actual))
+for slug in sorted(actual):
+    print(slug)
+PY
+```
+
+### 3. Prepare the model and passage vectors
+
+Download the pinned model once, then prepare vectors for the selected snapshots. Preparation may take several minutes and requires disk space:
+
+```bash
+uv run --extra semantic python -c \
+  "from liblens.embeddings import prepare_bge_model; prepare_bge_model()"
+
+uv run --extra semantic python - <<'PY'
+import json
+import os
+import subprocess
+from pathlib import Path
+
+selection = json.loads(Path(os.environ['LIBLENS_SELECTION']).read_text())
+command = ['.venv/bin/liblens', 'prepare-embeddings']
+for snapshot in selection.values():
+    command.extend(['--snapshot', snapshot])
+subprocess.run(command, check=True)
+PY
+```
+
+The model download needs network access. Searches use saved vectors and model files locally. Changing the selection or embedding configuration may require preparing vectors again.
+
+### 4. Start the application and search
+
+Keep the server terminal open:
+
+```bash
+uv run --extra semantic python - <<'PY'
+import json
+import os
+from pathlib import Path
+
+selection = json.loads(Path(os.environ['LIBLENS_SELECTION']).read_text())
+command = ['.venv/bin/liblens', 'serve']
+for snapshot in selection.values():
+    command.extend(['--snapshot', snapshot])
+os.execv(command[0], command)
+PY
+```
+
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/), search for `extract tables from PDF`, and select BM25, semantic, or hybrid. [The library endpoint](http://127.0.0.1:8000/api/libraries) lists the loaded libraries. Press `Ctrl+C` in the server terminal to stop it. If you open a new terminal, export `LIBLENS_SELECTION` again.
+
+### 5. Run the development evaluation
+
+```bash
+uv run --extra semantic python scripts/benchmark.py collect \
+  --selection "$LIBLENS_SELECTION" --queries evaluation/queries.json \
+  --split development --out evaluation/output/dev
+```
+
+This runs the three modes on 15 development queries and creates `judgment_sheet.csv` and `run.json`. Use a new `--out` directory for each run: the command overwrites files with those names in an existing directory. Give two judges separate copies of the sheet; keep the matching run file for scoring. See [evaluation/README.md](evaluation/README.md) for the judging protocol, held-out queries, and scoring. A new capture is a different corpus, so it does not reproduce a run made with another selection.
+
+## Further setup and ingestion options
+
+The remaining sections describe PostgreSQL, individual captures, and lower-level search options. They are not required for the local bundle quickstart above.
 
 ---
 
 ## Prerequisites
 
-- **Python** `>= 3.12`
+- **Python** 3.12 for the setup below
 - **[uv](https://docs.astral.sh/uv/)** (package & virtual environment manager)
 - **Docker** (with `docker compose` for local PostgreSQL 17 + `pgvector`)
 
@@ -25,9 +157,11 @@ cp .env.example .env
 Install locked Python dependencies and the headless Chromium browser used by Playwright:
 
 ```bash
-uv sync --locked
+uv sync --python 3.12 --locked
 uv run playwright install chromium
 ```
+
+`uv sync --locked` also installs the search API server (FastAPI and Uvicorn). Run it again after pulling changes to `uv.lock`: commands run through `.venv/bin/` do not sync the environment, and `liblens serve` fails without these packages. `uv sync` removes optional extras you do not request, so add `--extra semantic` if you use semantic retrieval (Section 5). Chromium is used only for crawling and `browser` tests, and PostgreSQL only for database sources and `integration` tests; searching local bundles, the API, and the web interface need neither.
 
 Start the local PostgreSQL 17 container (`127.0.0.1:55432`) and apply all database migrations:
 
@@ -150,6 +284,13 @@ uv run pytest -q
 uv run ruff check src scripts tests migrations
 ```
 
+`tests/regression/` holds end-to-end regression flows, marked `regression`, that run the real CLI as separate processes and query a live `liblens serve` over HTTP. They store each library's saved DOM fixture as a capture, rebuild all six bundles with `liblens rebuild`, check BM25 rankings and evidence against expected results, prepare vectors and run semantic and hybrid search, check that the API returns exactly what the CLI returns and that the page's assets and API calls resolve, and check that missing vectors and tampered bundles fail the same way in the CLI and the API. They need no network, browser, database, or model weights: `tests/regression/offline_cli.py` substitutes a deterministic hashing encoder for BGE, so they test the semantic pipeline, not semantic quality. Run only these, or everything else:
+
+```bash
+uv run pytest -q -m regression
+uv run pytest -q -m "not regression"
+```
+
 ---
 
 ## 5. Search local library documentation
@@ -220,7 +361,7 @@ The CLI and Python evaluation workflow support BM25, local BGE semantic retrieva
 Install the optional, locked CPU dependencies, then prepare the model once with network access:
 
 ```bash
-uv sync --locked --extra semantic
+uv sync --python 3.12 --locked --extra semantic
 uv run --extra semantic python -c "from liblens.embeddings import prepare_bge_model; prepare_bge_model()"
 ```
 
@@ -246,7 +387,7 @@ snapshot=085f8aa4524832d245c04af7a6744b3d2fba2b585eb880e893e35a6589ba52e0
 
 `prepare-embeddings` requires one or more explicit `--snapshot` values and uses only local model weights. Repeat `--snapshot` for multiple libraries. It verifies and reuses existing cache entries; corrupt entries fail rather than being replaced. Both commands support the existing `--source bundles|database` selection. `--bundle-dir` applies only to bundles; `--data-dir` controls corpus/report defaults. Model and embedding locations default independently to `data/models` and `data/embeddings`; override them explicitly for other locations.
 
-Normal search only loads prepared passage vectors and encodes queries locally. It never calls model preparation or passage preparation. Missing dependencies, weights, or vectors fail without an online retry or automatic regeneration. `--rrf-k` is a nonnegative integer (default 60) used by hybrid retrieval; `--k1` and `--b` apply to BM25 and hybrid. `--category`, `--top-k`, and `--evidence-k` work across all modes. Successful and failed operations produce the existing JSON reports in `<data-dir>/reports/`; search reports include their mode and semantic searches also record the embedding configuration.
+Normal search only loads prepared passage vectors and encodes queries locally. It never calls model preparation or passage preparation. Missing dependencies, weights, or vectors fail without an online retry or automatic regeneration. `--rrf-k` is an integer from 0 to 10000 (default 60) used by hybrid retrieval; `--k1` and `--b` apply to BM25 and hybrid. `--category`, `--top-k`, and `--evidence-k` work across all modes. Successful and failed operations produce the existing JSON reports in `<data-dir>/reports/`; search reports include their mode and semantic searches also record the embedding configuration.
 
 The same prepared artifacts can be used from Python:
 
@@ -277,7 +418,7 @@ print(HybridIndex(LexicalIndex(corpora), semantic).search(query).ranking())
 
 The adapter uses the model's CLS pooling and query instruction, `Represent this sentence for searching relevant passages: `, on queries only. Passages use the existing heading/text convention without a prompt. It tokenizes the entire input without truncation, processes overlapping token windows (512 tokens including special tokens and any query instruction, 64 content tokens of overlap), normalizes each window vector, averages them in order, and normalizes again. Every passage retains its original identity and full source evidence. Long queries use the same window policy with the instruction repeated in each window.
 
-Each `data/embeddings/<snapshot_id>/<configuration_fingerprint>/` directory contains canonical `manifest.json` and `vectors.jsonl` files. The fingerprint covers the exact model revision, heading policy, window sizes, pooling, and implementation version. The manifest records runtime package versions. Loading verifies file hashes, ordered passage membership, content/input digests, dimensions, finite values, and unit norms. Missing entries require explicit preparation; corrupt entries fail without overwriting them. Changing snapshots or encoding configuration creates separate entries. Corpus bundles are unchanged.
+Each `data/embeddings/<snapshot_id>/<configuration_fingerprint>/` directory contains canonical `manifest.json` and `vectors.jsonl` files. The fingerprint covers the exact model revision, heading policy, window sizes, pooling, and implementation version. The manifest records runtime package versions. Loading verifies file hashes, ordered passage membership, content/input digests, dimensions, finite values, and unit norms. Missing entries require explicit preparation; corrupt entries fail without overwriting them. An entry directory that lacks either file is corrupt, not missing: remove it and prepare again. Changing snapshots or encoding configuration creates separate entries. Corpus bundles are unchanged.
 
 `load_embeddings()` reads prepared vectors without importing model packages. They can also be passed directly to `SemanticIndex(..., vectors=prepared.vectors)` together with explicit query vectors. Text queries require both the optional dependencies and locally prepared weights. Use `load_semantic_index()` to keep passage and query conventions matched; the BGE adapter exposes separate passage/query methods rather than an ambiguous `encode()` method.
 
@@ -341,7 +482,28 @@ The six-library sample is a development corpus, not a held-out benchmark. Invent
 
 ---
 
-## Supported Libraries & Source Inventories
+## 6. Search API
+
+`liblens serve` loads one snapshot selection once, builds the BM25 index, loads any prepared passage vectors, and then serves HTTP. It takes the same selection options as `search` (`--source`, `--bundle-dir`, `--snapshot`, `--database-url`, `--model-cache`, `--embedding-cache`) plus `--host` (default `127.0.0.1`) and `--port` (default `8000`). Startup prints a JSON summary of the selected snapshots and whether semantic retrieval is available; if the selection cannot be loaded, it prints a failure report (sanitized for database sources) and exits 1 without binding.
+
+```bash
+.venv/bin/liblens serve --bundle-dir data/bundles \
+  --model-cache data/models --embedding-cache data/embeddings
+curl "http://127.0.0.1:8000/api/search?query=extract%20tables%20from%20PDF&mode=hybrid&top_k=5"
+```
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/search` | Rank libraries. Parameters: `query` (1–500 characters), `mode` (`bm25`, `semantic`, `hybrid`; default `bm25`), `category` (canonical name), `top_k` (1–50, default 10), `evidence_k` (1–10, default 3), `k1`/`b` (bm25 and hybrid only), `rrf_k` (0–10000, hybrid only). Returns `{mode, took_ms, result}`, where `result` is the same response model the CLI reports. |
+| `GET /api/libraries` | Selected libraries with canonical category, snapshot ID, and document/passage counts; optional `category` filter. |
+| `GET /api/categories` | All canonical categories with the number of selected libraries in each. |
+| `GET /api/health` | Snapshot IDs, index counts, and whether prepared vectors loaded (`semantic.available`, with the reason when not). |
+
+Open `http://127.0.0.1:8000/` for the search interface: a task query box, a BM25/semantic/hybrid mode selector, a category filter, result and passage counts, and optional scoring parameters. Each ranked library shows its description, category and capability tags, supporting passages with heading paths and links to the original documentation, sourced code examples where available, and license attribution. Hybrid results also show each library's keyword and semantic ranks. Searches are reflected in the page URL, so a result page can be shared or reloaded. Once results are shown, changing the mode, category, or either count reruns the search; typed scoring parameters apply when you press Search. The category list shows names only; `/api/categories` reports how many indexed libraries each category has, not how many match a query. Semantic and hybrid modes are disabled, with the reason, when prepared vectors are not available. The page is plain HTML, CSS, and JavaScript in `src/liblens/web/` with no build step or external assets.
+
+Interactive OpenAPI documentation is at `/docs`. Unlike the CLI, the API rejects scoring parameters the selected mode does not use, and unknown parameters, with status 422. Semantic or hybrid requests without prepared vectors, or without the `semantic` extra or local model weights, return 503 with the same instructions as the CLI, while BM25 keeps working. Corrupt artifacts return a generic 500. Health checks vectors only; model weights load on the first semantic or hybrid query.
+
+## Original Six-Library Source Inventories
 
 | Library (`--library`) | Inventory File | Version Strategy | Selected Pages |
 | :--- | :--- | :--- | ---: |
@@ -351,3 +513,10 @@ The six-library sample is a development corpus, not a held-out benchmark. Invent
 | `lancedb` | `sources/lancedb.toml` | Rolling OSS docs | 5 |
 | `spacy` | `sources/spacy.toml` | Rolling official docs | 4 |
 | `marshmallow` | `sources/marshmallow.toml` | Rolling maintenance docs (`3.x-line`) | 6 |
+
+### Evaluation and release workflow
+
+See [evaluation/README.md](evaluation/README.md) for the development query pilot,
+relevance rubric, double-blind judging instructions, benchmark runner, reproduction
+steps, and release checklist. The pilot queries are not a final held-out set; final
+judgments and comparisons require the team to freeze the corpus and retrieval settings.

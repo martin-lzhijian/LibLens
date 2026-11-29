@@ -6,6 +6,7 @@ import json
 import os
 import re
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from time import perf_counter
 from urllib.parse import unquote, urlsplit
@@ -14,6 +15,7 @@ from uuid import uuid4
 from pydantic import ValidationError
 
 from liblens.artifacts import atomic_write, load_bundle, load_capture
+from liblens.errors import UserFacingError
 from liblens.ingestion import (
     DEFAULT_DATABASE_URL,
     crawl,
@@ -23,7 +25,8 @@ from liblens.ingestion import (
     rebuild,
 )
 from liblens.models import SOURCE_FILES, canonical, load_sources, utc_now
-from liblens.search import CATEGORIES, BM25Config, RRFConfig, SearchQuery
+from liblens.search import CATEGORIES, MAX_RRF_K, BM25Config, RRFConfig, SearchQuery
+from liblens.service import CorpusSelection, RetrievalService
 
 
 def parser() -> argparse.ArgumentParser:
@@ -56,7 +59,10 @@ def parser() -> argparse.ArgumentParser:
     search.add_argument("--k1", type=float, default=1.2)
     search.add_argument("--b", type=float, default=0.75)
     prepare = commands.add_parser("prepare-embeddings", help="Prepare cached passage vectors using local pinned BGE weights.")
-    for command in (search, prepare):
+    serve = commands.add_parser("serve", help="Serve the search API over one snapshot selection.")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    for command in (search, prepare, serve):
         command.add_argument("--source", choices=("bundles", "database"), default="bundles")
         command.add_argument("--data-dir", type=Path, default=Path("data"))
         command.add_argument("--bundle-dir", type=Path)
@@ -77,10 +83,8 @@ def search_inputs(args, command_parser: argparse.ArgumentParser) -> tuple[Search
             f"--{item['loc'][0].replace('_', '-')}: {item['msg']}" for item in error.errors()
         )
         command_parser.error(detail)
-    try:
-        RRFConfig(k=args.rrf_k)
-    except ValidationError:
-        command_parser.error("--rrf-k must be a nonnegative integer")
+    if not 0 <= args.rrf_k <= MAX_RRF_K:
+        command_parser.error(f"--rrf-k must be an integer from 0 to {MAX_RRF_K}")
     validate_selection(args, command_parser)
     return query, scoring
 
@@ -96,8 +100,17 @@ def validate_selection(args, command_parser):
 
 
 def search_error(error: Exception, args) -> str:
+    # Driver errors can embed credentials or hosts, so database failures get a fixed
+    # message. UserFacingError text is locally composed and stays actionable; it is
+    # returned verbatim because redacting the URL's username (e.g. "liblens") would
+    # also mangle the command names in its instructions.
+    if isinstance(error, UserFacingError):
+        return f"{type(error).__name__}: {error}"
     if args.source == "database":
-        return "Database search failed. Check the connection, published snapshots, and corpus integrity."
+        return (
+            f"Database {args.command} failed. "
+            "Check the connection, published snapshots, and corpus integrity."
+        )
     detail = f"{type(error).__name__}: {error}"
     secrets = {args.database_url, unquote(args.database_url)}
     try:
@@ -113,59 +126,90 @@ def search_error(error: Exception, args) -> str:
     return detail
 
 
-def run_search(args, query: SearchQuery | None = None, scoring: BM25Config | None = None) -> int:
-    from liblens.corpus_selection import load_bundle_corpora, load_database_corpora
-    from liblens.lexical import LexicalIndex
+def corpus_selection(args) -> CorpusSelection:
+    return CorpusSelection(
+        source=args.source, bundle_dir=args.bundle_dir or args.data_dir / "bundles",
+        database_url=args.database_url,
+        snapshot_ids=tuple(args.snapshot) if args.snapshot is not None else None,
+    )
 
+
+def run_prepare(args) -> int:
+    def operation(report: dict) -> None:
+        from liblens import embeddings
+        from liblens.embedding_cache import prepare_embeddings
+
+        prepared = prepare_embeddings(
+            corpus_selection(args).load(), cache_dir=args.embedding_cache,
+            encoder=embeddings.BGEEncoder(model_cache_dir=args.model_cache),
+        )
+        report["result"] = {
+            "snapshot_ids": [manifest.snapshot_id for manifest in prepared.manifests],
+            "embedding_config": prepared.config.model_dump(mode="json"),
+            "manifests": [manifest.model_dump(mode="json") for manifest in prepared.manifests],
+            "embedding_cache": str(args.embedding_cache),
+        }
+
+    return run_reported(args, operation)
+
+
+def run_search(args, query: SearchQuery, scoring: BM25Config) -> int:
+    def operation(report: dict) -> None:
+        service = RetrievalService.from_selection(
+            corpus_selection(args), embedding_cache=args.embedding_cache,
+            model_cache=args.model_cache,
+        )
+        # The CLI keeps accepting every scoring flag; only those of the mode are applied.
+        response = service.search(
+            query, mode=args.mode,
+            bm25=scoring if args.mode != "semantic" else None,
+            rrf=RRFConfig(k=args.rrf_k) if args.mode == "hybrid" else None,
+        )
+        if args.mode != "bm25":
+            report["embedding_config"] = service.embedding_config.model_dump(mode="json")
+        report["result"] = response.model_dump(mode="json")
+
+    return run_reported(args, operation, mode=args.mode)
+
+
+def run_serve(args) -> int:
+    """Load the selection and vectors before binding, so startup failures stay sanitized."""
+    try:
+        service = RetrievalService.from_selection(
+            corpus_selection(args), embedding_cache=args.embedding_cache,
+            model_cache=args.model_cache,
+        )
+        semantic = service.semantic_status()
+    except Exception as error:
+        report = {"operation": args.command, "source": args.source, "outcome": "failed",
+                  "error": search_error(error, args)}
+        print(json.dumps(report, indent=2, ensure_ascii=False), file=sys.stderr)
+        return 1
+    print(json.dumps({
+        "operation": args.command, "source": args.source,
+        "url": f"http://{args.host}:{args.port}",
+        "snapshot_ids": list(service.snapshot_ids),
+        "libraries": [item.library.slug for item in service.libraries],
+        "semantic": semantic.model_dump(mode="json"),
+    }, indent=2, ensure_ascii=False), file=sys.stderr)
+    import uvicorn
+
+    from liblens.api import create_app
+
+    uvicorn.run(create_app(service), host=args.host, port=args.port)
+    return 0
+
+
+def run_reported(args, operation: Callable[[dict], None], **context) -> int:
+    """Run a multi-library operation and always write and print its JSON report."""
     started = perf_counter()
     report = {
         "run_id": str(uuid4()), "operation": args.command, "scope": "multi-library",
-        "source": args.source, "started_at": utc_now(),
+        "source": args.source, "started_at": utc_now(), **context,
     }
     exit_code = 0
     try:
-        snapshots = tuple(args.snapshot) if args.snapshot is not None else None
-        if args.source == "bundles":
-            corpora = load_bundle_corpora(args.bundle_dir or args.data_dir / "bundles", snapshot_ids=snapshots)
-        else:
-            corpora = load_database_corpora(database_url=args.database_url, snapshot_ids=snapshots)
-        if args.command == "prepare-embeddings":
-            from liblens.embedding_cache import prepare_embeddings
-            from liblens.embeddings import BGEEncoder
-
-            prepared = prepare_embeddings(corpora, cache_dir=args.embedding_cache,
-                                          encoder=BGEEncoder(model_cache_dir=args.model_cache))
-            report["result"] = {
-                "snapshot_ids": [manifest.snapshot_id for manifest in prepared.manifests],
-                "embedding_config": prepared.config.model_dump(mode="json"),
-                "manifests": [manifest.model_dump(mode="json") for manifest in prepared.manifests],
-                "embedding_cache": str(args.embedding_cache),
-            }
-        else:
-            if args.mode == "bm25":
-                response = LexicalIndex(corpora).search(query, scoring=scoring)
-            else:
-                from liblens.embedding_cache import load_semantic_index
-                from liblens.embeddings import BGEEncoder
-                from liblens.hybrid import HybridIndex
-
-                encoder = BGEEncoder(model_cache_dir=args.model_cache)
-                try:
-                    semantic = load_semantic_index(corpora, cache_dir=args.embedding_cache, encoder=encoder)
-                except FileNotFoundError as error:
-                    raise RuntimeError(
-                        "Prepared passage embeddings are missing. Run liblens prepare-embeddings "
-                        "with the same snapshots and --embedding-cache first."
-                    ) from error
-                if args.mode == "semantic":
-                    response = semantic.search(query)
-                else:
-                    response = HybridIndex(LexicalIndex(corpora), semantic).search(
-                        query, scoring=scoring, rrf=RRFConfig(k=args.rrf_k),
-                    )
-                report["embedding_config"] = encoder.config.model_dump(mode="json")
-            report["mode"] = args.mode
-            report["result"] = response.model_dump(mode="json")
+        operation(report)
         report["outcome"] = "succeeded"
     except Exception as error:
         report["outcome"] = "failed"
@@ -207,7 +251,12 @@ def main() -> int:
     args = command_parser.parse_args()
     if args.command == "prepare-embeddings":
         validate_selection(args, command_parser)
-        return run_search(args)
+        return run_prepare(args)
+    if args.command == "serve":
+        validate_selection(args, command_parser)
+        if not 0 <= args.port <= 65535:
+            command_parser.error("--port must be between 0 and 65535")
+        return run_serve(args)
     if args.command == "search":
         query, scoring = search_inputs(args, command_parser)
         return run_search(args, query, scoring)

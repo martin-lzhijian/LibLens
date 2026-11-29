@@ -1,0 +1,30 @@
+schema_version = 1
+[library]
+slug = "sqlalchemy"
+package_name = "SQLAlchemy"
+name = "SQLAlchemy"
+description = "SQLAlchemy Python documentation."
+category = "Databases and storage"
+capability_tags = ["orm", "sql"]
+version = "rolling-2026-11-16"
+official_url = "https://pypi.org/project/SQLAlchemy/"
+license_name = "unverified"
+license_url = "https://pypi.org/project/SQLAlchemy/"
+license_evidence = "Documentation reuse terms have not yet been verified; local evaluation only pending review."
+attribution = "SQLAlchemy documentation; see the official website."
+[profile]
+name = "sqlalchemy-docs-v1"
+article_selector = "#description"
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".viewcode-link", ".copybtn"]
+resource_origins = ["https://pypi.org"]
+resource_path_prefixes = ["/"]
+[capture]
+user_agent = "LibLens/0.1 (bounded documentation research)"
+[transform]
+version = "docs-v1"
+target_words = 350
+[[pages]]
+key = "overview"
+path = ""
+purpose = "SQLAlchemy project overview"
+expected_markers = ["SQLAlchemy"]

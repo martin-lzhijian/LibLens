@@ -1,0 +1,233 @@
+[
+  {
+    "id": "eval-01",
+    "split": "held-out",
+    "type": "capability",
+    "category": "HTTP and networking",
+    "text": "Send a web request and read the response body and status code"
+  },
+  {
+    "id": "eval-02",
+    "split": "held-out",
+    "type": "constraint",
+    "category": "HTTP and networking",
+    "text": "Call an HTTP API asynchronously and reuse a client across multiple requests"
+  },
+  {
+    "id": "eval-03",
+    "split": "held-out",
+    "type": "task",
+    "category": "HTTP and networking",
+    "text": "Submit form data to a website while keeping cookies between requests"
+  },
+  {
+    "id": "eval-04",
+    "split": "held-out",
+    "type": "constraint",
+    "category": "HTTP and networking",
+    "text": "Set connection timeouts and retry failed HTTP requests"
+  },
+  {
+    "id": "eval-05",
+    "split": "held-out",
+    "type": "task",
+    "category": "HTTP and networking",
+    "text": "Download a large response incrementally instead of loading it all into memory"
+  },
+  {
+    "id": "eval-06",
+    "split": "held-out",
+    "type": "capability",
+    "category": "Serialization and validation",
+    "text": "Check that an incoming JSON object has the expected structure"
+  },
+  {
+    "id": "eval-07",
+    "split": "held-out",
+    "type": "constraint",
+    "category": "Serialization and validation",
+    "text": "Validate a list of records and report which fields contain errors"
+  },
+  {
+    "id": "eval-08",
+    "split": "held-out",
+    "type": "task",
+    "category": "Serialization and validation",
+    "text": "Convert a Python dataclass to a dictionary and back"
+  },
+  {
+    "id": "eval-09",
+    "split": "held-out",
+    "type": "constraint",
+    "category": "Serialization and validation",
+    "text": "Define data fields with defaults and reject values that do not satisfy constraints"
+  },
+  {
+    "id": "eval-10",
+    "split": "held-out",
+    "type": "task",
+    "category": "Serialization and validation",
+    "text": "Encode Python data as JSON and decode it back into structured objects"
+  },
+  {
+    "id": "eval-11",
+    "split": "held-out",
+    "type": "capability",
+    "category": "Document parsing and extraction",
+    "text": "Combine several PDF documents into one file"
+  },
+  {
+    "id": "eval-12",
+    "split": "held-out",
+    "type": "constraint",
+    "category": "Document parsing and extraction",
+    "text": "Extract words with their positions from a PDF page"
+  },
+  {
+    "id": "eval-13",
+    "split": "held-out",
+    "type": "task",
+    "category": "Document parsing and extraction",
+    "text": "Read paragraphs and tables from a Word document"
+  },
+  {
+    "id": "eval-14",
+    "split": "held-out",
+    "type": "constraint",
+    "category": "Document parsing and extraction",
+    "text": "Find text in a PDF and determine which page it appears on"
+  },
+  {
+    "id": "eval-15",
+    "split": "held-out",
+    "type": "task",
+    "category": "Document parsing and extraction",
+    "text": "Extract links and headings from an HTML document"
+  },
+  {
+    "id": "eval-16",
+    "split": "held-out",
+    "type": "capability",
+    "category": "Databases and storage",
+    "text": "Store and retrieve application records from a relational database"
+  },
+  {
+    "id": "eval-17",
+    "split": "held-out",
+    "type": "constraint",
+    "category": "Databases and storage",
+    "text": "Run parameterized PostgreSQL queries to avoid building SQL from user input"
+  },
+  {
+    "id": "eval-18",
+    "split": "held-out",
+    "type": "task",
+    "category": "Databases and storage",
+    "text": "Map Python classes to database tables and query their records"
+  },
+  {
+    "id": "eval-19",
+    "split": "held-out",
+    "type": "constraint",
+    "category": "Databases and storage",
+    "text": "Store JSON-like documents in a database and search by a field value"
+  },
+  {
+    "id": "eval-20",
+    "split": "held-out",
+    "type": "task",
+    "category": "Databases and storage",
+    "text": "Keep frequently used values in Redis and retrieve them by key"
+  },
+  {
+    "id": "eval-21",
+    "split": "held-out",
+    "type": "constraint",
+    "category": "Databases and storage",
+    "text": "Manage a group of database changes as a transaction that can be rolled back"
+  },
+  {
+    "id": "eval-22",
+    "split": "held-out",
+    "type": "capability",
+    "category": "Text processing and retrieval",
+    "text": "Find strings that are similar despite spelling differences"
+  },
+  {
+    "id": "eval-23",
+    "split": "held-out",
+    "type": "constraint",
+    "category": "Text processing and retrieval",
+    "text": "Split a sentence into words while retaining their positions in the original text"
+  },
+  {
+    "id": "eval-24",
+    "split": "held-out",
+    "type": "task",
+    "category": "Text processing and retrieval",
+    "text": "Search a collection of documents and rank them by keyword relevance"
+  },
+  {
+    "id": "eval-25",
+    "split": "held-out",
+    "type": "constraint",
+    "category": "Text processing and retrieval",
+    "text": "Recognize person names in a sentence without a hand-written list of names"
+  },
+  {
+    "id": "eval-26",
+    "split": "held-out",
+    "type": "task",
+    "category": "Text processing and retrieval",
+    "text": "Find patterns in text and replace matching portions"
+  },
+  {
+    "id": "eval-27",
+    "split": "held-out",
+    "type": "task",
+    "category": "Text processing and retrieval",
+    "text": "Reduce words to their base forms for text analysis"
+  },
+  {
+    "id": "eval-28",
+    "split": "held-out",
+    "type": "capability",
+    "category": "Data pipelines and workflow orchestration",
+    "text": "Run a sequence of data processing jobs in a defined order"
+  },
+  {
+    "id": "eval-29",
+    "split": "held-out",
+    "type": "constraint",
+    "category": "Data pipelines and workflow orchestration",
+    "text": "Run a task only after several upstream tasks have completed successfully"
+  },
+  {
+    "id": "eval-30",
+    "split": "held-out",
+    "type": "task",
+    "category": "Data pipelines and workflow orchestration",
+    "text": "Retry a failed step in a scheduled data workflow"
+  },
+  {
+    "id": "eval-31",
+    "split": "held-out",
+    "type": "constraint",
+    "category": "Data pipelines and workflow orchestration",
+    "text": "Organize reusable data transformations into a pipeline with named inputs and outputs"
+  },
+  {
+    "id": "eval-32",
+    "split": "held-out",
+    "type": "task",
+    "category": "Data pipelines and workflow orchestration",
+    "text": "Trigger a recurring workflow and inspect the status of its runs"
+  },
+  {
+    "id": "eval-33",
+    "split": "held-out",
+    "type": "constraint",
+    "category": "Data pipelines and workflow orchestration",
+    "text": "Track dependencies between batch jobs so downstream work waits for its inputs"
+  }
+]

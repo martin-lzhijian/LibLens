@@ -1,0 +1,32 @@
+schema_version = 1
+[library]
+slug = "dagster"
+package_name = "dagster"
+name = "Dagster"
+description = "Dagster Python documentation."
+category = "Data pipelines and workflow orchestration"
+capability_tags = ["workflow-orchestration", "data-pipelines"]
+version = "rolling-2026-11-16"
+official_url = "https://dagster.io/"
+license_name = "unverified"
+license_url = "https://dagster.io/"
+license_evidence = "Documentation reuse terms have not yet been verified; local evaluation only pending review."
+attribution = "Dagster documentation; see the official website."
+[profile]
+name = "dagster-docs-v1"
+article_selector = "main article"
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".viewcode-link", ".copybtn"]
+resource_origins = ["https://dagster.io"]
+resource_path_prefixes = ["/"]
+[capture]
+user_agent = "LibLens/0.1 (bounded documentation research)"
+max_attempts = 1
+navigation_timeout_ms = 20000
+[transform]
+version = "docs-v1"
+target_words = 350
+[[pages]]
+key = "page-1"
+path = "docs"
+purpose = "Welcome to Dagster"
+expected_markers = ["Welcome to Dagster"]

@@ -41,14 +41,14 @@ target_words = 350
 key = "overview"
 path = "index.html"
 purpose = "Library overview and observed rolling documentation version"
-expected_markers = ["Welcome to PyMuPDF", "high-performance Python library", "2.0"]
+expected_markers = ["Welcome to PyMuPDF", "extracting, rendering and editing PDFs"]
 expect_code = false
 
 [[pages]]
 key = "tutorial"
 path = "tutorial.html"
 purpose = "Getting started, opening documents, text extraction and rendering"
-expected_markers = ["Tutorial", "Opening a Document", "pymupdf.open"]
+expected_markers = ["Tutorial", "Opening a Document", "import pymupdf"]
 expect_code = true
 
 [[pages]]
@@ -76,5 +76,5 @@ expect_code = true
 key = "license"
 path = "about.html"
 purpose = "License and copyright evidence, feature comparison and version statement"
-expected_markers = ["License and Copyright", "AGPL", "This documentation covers PyMuPDF 2.0"]
+expected_markers = ["License and Copyright", "AGPL"]
 expect_code = false

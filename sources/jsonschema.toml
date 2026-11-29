@@ -1,0 +1,35 @@
+schema_version = 1
+[library]
+slug = "jsonschema"
+package_name = "jsonschema"
+name = "jsonschema"
+description = "jsonschema Python documentation."
+category = "Serialization and validation"
+capability_tags = ["json", "validation", "schemas"]
+version = "rolling-2026-11-16"
+official_url = "https://python-jsonschema.readthedocs.io/en/stable/"
+license_name = "unverified"
+license_url = "https://python-jsonschema.readthedocs.io/en/stable/"
+license_evidence = "Documentation reuse terms have not yet been verified; local evaluation only pending review."
+attribution = "jsonschema documentation; see the official website."
+[profile]
+name = "jsonschema-docs-v1"
+article_selector = "article[role=\"main\"]"
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".viewcode-link", ".copybtn"]
+resource_origins = ["https://python-jsonschema.readthedocs.io"]
+resource_path_prefixes = ["/en/stable/_static/", "/en/stable/_images/"]
+[capture]
+user_agent = "LibLens/0.1 (bounded documentation research)"
+[transform]
+version = "docs-v1"
+target_words = 350
+[[pages]]
+key = "page-1"
+path = ""
+purpose = "jsonschema"
+expected_markers = ["jsonschema"]
+[[pages]]
+key = "page-2"
+path = "referencing/"
+purpose = "JSON (Schema) Referencing"
+expected_markers = ["JSON (Schema) Referencing"]

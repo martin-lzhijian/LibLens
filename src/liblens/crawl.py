@@ -130,6 +130,25 @@ class _Policy:
             return False
 
     def blocked(self, url: str, reason: str, *, fatal: bool = False) -> None:
+        # Requests embeds a third-party badge on every page. Block the request,
+        # but do not reject the capture solely because that badge is unavailable.
+        if self.spec.library.slug == "requests" and url == (
+            "https://ghbtns.com/github-btn.html?user=psf&repo=requests"
+            "&type=watch&count=true&size=large"
+        ):
+            fatal = False
+        if self.spec.library.slug == "aiohttp" and url == (
+            "https://ghbtns.com/github-btn.html?user=aio-libs&repo=aiohttp"
+            "&type=star&count=true&size=large&v=2"
+        ):
+            fatal = False
+        if self.spec.library.slug == "peewee" and url == (
+            "https://ghbtns.com/github-btn.html?user=coleifer&repo=peewee"
+            "&type=watch&count=true&size=large&v=2"
+        ):
+            fatal = False
+        if self.spec.library.slug == "kedro" and url == "https://www.youtube.com/embed/YBY2Lcz7Gw4":
+            fatal = False
         message = f"Blocked {reason}: {url}"
         if message not in self.diagnostics:
             self.diagnostics.append(message)

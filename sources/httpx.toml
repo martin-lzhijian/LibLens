@@ -1,0 +1,43 @@
+schema_version = 1
+[library]
+slug = "httpx"
+package_name = "httpx"
+name = "HTTPX"
+description = "Python HTTP client with synchronous and asynchronous APIs."
+category = "HTTP and networking"
+capability_tags = ["http-client", "async-http", "requests", "http2"]
+version = "rolling-2026-11-16"
+official_url = "https://www.python-httpx.org/"
+license_name = "unverified"
+license_url = "https://github.com/encode/httpx/blob/master/LICENSE.md"
+license_evidence = "Documentation reuse terms have not yet been verified. Local evaluation only pending review."
+attribution = "HTTPX documentation; see official website and license."
+[profile]
+name = "httpx-mkdocs-v1"
+article_selector = "article"
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".copybtn"]
+resource_origins = ["https://www.python-httpx.org"]
+resource_path_prefixes = ["/assets/"]
+[capture]
+user_agent = "LibLens/0.1 (bounded documentation research)"
+[transform]
+version = "docs-v1"
+target_words = 350
+[[pages]]
+key = "overview"
+path = ""
+purpose = "Overview and request examples"
+expected_markers = ["HTTPX"]
+expect_code = true
+[[pages]]
+key = "quickstart"
+path = "quickstart/"
+purpose = "HTTP requests and responses"
+expected_markers = ["QuickStart"]
+expect_code = true
+[[pages]]
+key = "async"
+path = "async/"
+purpose = "Asynchronous HTTP requests"
+expected_markers = ["Async Support"]
+expect_code = true

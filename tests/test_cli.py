@@ -13,12 +13,12 @@ from liblens.ingestion import rebuild
 def test_help_exposes_scoped_commands():
     result = subprocess.run(['uv', 'run', 'liblens', '--help'], capture_output=True, text=True)
     assert result.returncode == 0
-    assert '{crawl,rebuild,import,export,verify,ingest,search,prepare-embeddings}' in result.stdout
+    assert '{crawl,rebuild,import,export,verify,ingest,search,prepare-embeddings,serve}' in result.stdout
     assert 'headless Chromium' in result.stdout
 
 
 def test_other_library_rejected_before_capture(tmp_path):
-    result = subprocess.run(['uv', 'run', 'liblens', 'crawl', '--library', 'luigi', '--data-dir', str(tmp_path)], capture_output=True, text=True)
+    result = subprocess.run(['uv', 'run', 'liblens', 'crawl', '--library', 'not-a-supported-library', '--data-dir', str(tmp_path)], capture_output=True, text=True)
     assert result.returncode == 2
     assert 'invalid choice' in result.stderr
     assert not list(tmp_path.iterdir())

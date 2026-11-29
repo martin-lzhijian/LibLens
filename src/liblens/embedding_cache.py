@@ -77,17 +77,51 @@ def embedding_path(cache_dir: Path, snapshot_id: str, config: EmbeddingConfig) -
     return Path(cache_dir) / snapshot_id / config.fingerprint
 
 
+class EmbeddingCacheMissing(FileNotFoundError):
+    """No prepared entry exists for a snapshot and encoding configuration."""
+
+
+def _parse(model, raw: bytes, corpus: Corpus):
+    try:
+        return model.model_validate(_json(raw))
+    except IntegrityError:
+        raise
+    except ValueError as error:  # malformed JSON or schema (JSONDecodeError, ValidationError)
+        raise IntegrityError(
+            f"Malformed embedding cache entry for snapshot {corpus.snapshot_id}; "
+            "remove that entry and prepare it again"
+        ) from error
+
+
 def _read(corpus: Corpus, path: Path, config: EmbeddingConfig):
-    raw_manifest = _safe_read(path / "manifest.json", path)
-    manifest = EmbeddingManifest.model_validate(_json(raw_manifest))
+    # Only a wholly absent entry means "prepare first". A present but incomplete entry
+    # is corrupt: prepare would refuse to overwrite it, so reporting it as missing loops.
+    if not path.exists() and not path.is_symlink():
+        raise EmbeddingCacheMissing(f"No prepared embeddings for snapshot {corpus.snapshot_id}")
+    try:
+        raw_manifest = _safe_read(path / "manifest.json", path)
+        body = _safe_read(path / "vectors.jsonl", path)
+    except FileNotFoundError as error:
+        raise IntegrityError(
+            f"Incomplete embedding cache entry for snapshot {corpus.snapshot_id}; "
+            "remove that entry and prepare it again"
+        ) from error
+    except OSError as error:
+        # E.g. the entry path is a regular file. Never echo the OS message (absolute paths).
+        raise IntegrityError(
+            f"Unreadable embedding cache entry for snapshot {corpus.snapshot_id}; "
+            "remove that entry and prepare it again"
+        ) from error
+    # Every corrupt entry must fail as IntegrityError, so callers degrade semantic search
+    # alike whichever file was damaged, instead of only for some kinds of damage.
+    manifest = _parse(EmbeddingManifest, raw_manifest, corpus)
     if manifest.snapshot_id != corpus.snapshot_id or manifest.config != config:
         raise IntegrityError("Embedding cache snapshot or encoding configuration mismatch")
     if raw_manifest != canonical(manifest) + b"\n":
         raise IntegrityError("Noncanonical embedding manifest")
-    body = _safe_read(path / "vectors.jsonl", path)
     if len(body) != manifest.vectors_size or digest(body) != manifest.vectors_sha256:
         raise IntegrityError("Embedding vector file checksum mismatch")
-    rows = tuple(PassageEmbedding.model_validate(_json(line)) for line in body.splitlines())
+    rows = tuple(_parse(PassageEmbedding, line, corpus) for line in body.splitlines())
     passages = sorted(corpus.passages, key=lambda passage: passage.id)
     if manifest.rows != len(rows) or len(rows) != len(passages):
         raise IntegrityError("Embedding cache row count mismatch")

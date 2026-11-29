@@ -1,0 +1,40 @@
+schema_version = 1
+[library]
+slug = "peewee"
+package_name = "peewee"
+name = "Peewee"
+description = "Peewee Python documentation."
+category = "Databases and storage"
+capability_tags = ["orm", "sql"]
+version = "rolling-2026-11-16"
+official_url = "https://docs.peewee-orm.com/en/latest/"
+license_name = "unverified"
+license_url = "https://docs.peewee-orm.com/en/latest/"
+license_evidence = "Documentation reuse terms have not yet been verified; local evaluation only pending review."
+attribution = "Peewee documentation; see the official website."
+[profile]
+name = "peewee-docs-v1"
+article_selector = "div.body[role=\"main\"]"
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".viewcode-link", ".copybtn"]
+resource_origins = ["https://docs.peewee-orm.com"]
+resource_path_prefixes = ["/en/latest/_static/", "/en/latest/_images/"]
+[capture]
+user_agent = "LibLens/0.1 (bounded documentation research)"
+[transform]
+version = "docs-v1"
+target_words = 350
+[[pages]]
+key = "page-1"
+path = ""
+purpose = "peewee"
+expected_markers = ["peewee"]
+[[pages]]
+key = "page-2"
+path = "peewee/quickstart.html"
+purpose = "Quickstart"
+expected_markers = ["Quickstart"]
+[[pages]]
+key = "page-3"
+path = "peewee/query_library.html"
+purpose = "Query Examples Library"
+expected_markers = ["Query Examples Library"]

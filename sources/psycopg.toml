@@ -1,0 +1,40 @@
+schema_version = 1
+[library]
+slug = "psycopg"
+package_name = "psycopg"
+name = "Psycopg"
+description = "Psycopg Python documentation."
+category = "Databases and storage"
+capability_tags = ["postgresql", "database-client"]
+version = "rolling-2026-11-16"
+official_url = "https://www.psycopg.org/psycopg3/docs/"
+license_name = "unverified"
+license_url = "https://www.psycopg.org/psycopg3/docs/"
+license_evidence = "Documentation reuse terms have not yet been verified; local evaluation only pending review."
+attribution = "Psycopg documentation; see the official website."
+[profile]
+name = "psycopg-docs-v1"
+article_selector = "article[role=\"main\"]"
+remove_selectors = ["script", "style", "noscript", "nav", ".headerlink", ".viewcode-link", ".copybtn"]
+resource_origins = ["https://www.psycopg.org"]
+resource_path_prefixes = ["/psycopg3/docs/_static/", "/psycopg3/docs/_images/"]
+[capture]
+user_agent = "LibLens/0.1 (bounded documentation research)"
+[transform]
+version = "docs-v1"
+target_words = 350
+[[pages]]
+key = "page-1"
+path = ""
+purpose = "Psycopg 3 – PostgreSQL database adapter for Python"
+expected_markers = ["Psycopg 3 – PostgreSQL database adapter for Python"]
+[[pages]]
+key = "page-2"
+path = "basic/index.html"
+purpose = "Getting started with Psycopg 3"
+expected_markers = ["Getting started with Psycopg 3"]
+[[pages]]
+key = "page-3"
+path = "basic/usage.html"
+purpose = "Basic module usage"
+expected_markers = ["Basic module usage"]

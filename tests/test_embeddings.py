@@ -14,6 +14,7 @@ from liblens.embeddings import (
     EmbeddingConfig,
     prepare_bge_model,
 )
+from liblens.errors import UserFacingError
 
 
 class FakeTokenizer:
@@ -197,7 +198,7 @@ def test_missing_local_model_is_actionable_and_does_not_retry_online(monkeypatch
 
     monkeypatch.setitem(sys.modules, "sentence_transformers",
                         SimpleNamespace(SentenceTransformer=missing))
-    with pytest.raises(RuntimeError, match="prepare_bge_model"):
+    with pytest.raises(UserFacingError, match="prepare_bge_model"):
         embeddings._load_model(EmbeddingConfig(), tmp_path, local_files_only=True)
     assert len(calls) == 1
     assert calls[0]["local_files_only"] is True

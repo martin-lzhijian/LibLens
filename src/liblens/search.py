@@ -135,6 +135,12 @@ class RRFConfig(Record):
     k: int = Field(default=60, ge=0, strict=True)
 
 
+# Upper bound for user-supplied RRF k (CLI and API). Above roughly 4.5e15 adjacent ranks
+# fuse to equal floats and every library ties. Not enforced on RRFConfig itself, which
+# is persisted in evaluation results that must stay readable.
+MAX_RRF_K = 10_000
+
+
 class SemanticPassageEvidence(EvidenceSource):
     score: CosineScore
 
