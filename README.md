@@ -11,7 +11,7 @@ These instructions are for macOS or Linux, using a terminal from the repository 
 ### 1. Get the code and install dependencies
 
 ```bash
-git clone --branch feat/evaluation https://github.com/martin-lzhijian/LibLens.git
+git clone https://github.com/martin-lzhijian/LibLens.git
 cd LibLens
 uv sync --python 3.12 --locked --extra semantic
 ```
