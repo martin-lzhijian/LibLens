@@ -1,0 +1,136 @@
+{
+  "captures": [
+    {
+      "artifacts": [
+        {
+          "artifact": {
+            "sha256": "bd11913d83240e297a1679cc04853991ae21b6cddcf7eec41ca43bd55a9df670",
+            "size": 7046
+          },
+          "label": "response",
+          "media_type": "text/html",
+          "ordinal": 0,
+          "role": "response"
+        },
+        {
+          "artifact": {
+            "sha256": "bd11913d83240e297a1679cc04853991ae21b6cddcf7eec41ca43bd55a9df670",
+            "size": 7046
+          },
+          "label": "primary",
+          "media_type": "text/html",
+          "ordinal": 1,
+          "role": "rendered"
+        }
+      ],
+      "browser": {
+        "chromium_version": "156.0.8078.4",
+        "playwright_version": "1.64.0",
+        "response_representation": "chromium-decoded-body"
+      },
+      "diagnostics": [],
+      "final_url": "http://127.0.0.1:8765/redis-py/index.html",
+      "headers": [
+        [
+          "content-length",
+          "7046"
+        ],
+        [
+          "content-type",
+          "text/html"
+        ]
+      ],
+      "id": "38e22d58d168d18654827c66b6a207e73a38f62d153f594cdac098b0e735d359",
+      "page_key": "guide",
+      "redirects": [],
+      "requested_url": "http://127.0.0.1:8765/redis-py/index.html",
+      "retrieved_at": "2026-12-01T16:45:15.641076+00:00",
+      "run_id": "643ca65b-03e4-46f0-a73b-2f10148d0b76",
+      "status": 200
+    }
+  ],
+  "evidence": [
+    {
+      "artifact": {
+        "sha256": "16ceb5ee3e0dc13aa9adf31a3ebbe45a1d965b8c2b9f72eaf84e5911e140ed95",
+        "size": 23
+      },
+      "label": "http://127.0.0.1:8765/robots.txt",
+      "media_type": "text/plain",
+      "ordinal": 0,
+      "role": "robots"
+    },
+    {
+      "artifact": {
+        "sha256": "a96714a0df13e09fdfd4bf807cd1babda15a8a9ca0587dd98b820aa8725eea49",
+        "size": 179
+      },
+      "label": "http://127.0.0.1:8765/robots.txt#http-evidence",
+      "media_type": "application/json",
+      "ordinal": 1,
+      "role": "robots"
+    }
+  ],
+  "failures": [],
+  "finished_at": "2026-12-01T16:45:15.664465+00:00",
+  "run_id": "643ca65b-03e4-46f0-a73b-2f10148d0b76",
+  "schema_version": 1,
+  "spec": {
+    "capture": {
+      "locale": "en-US",
+      "max_attempts": 1,
+      "max_retry_after_seconds": 30.0,
+      "navigation_timeout_ms": 30000,
+      "request_interval_seconds": 0.0,
+      "timezone": "UTC",
+      "user_agent": "LibLens offline grader edition",
+      "viewport_height": 1000,
+      "viewport_width": 1440
+    },
+    "library": {
+      "attribution": "See local attribution: notices/redis-py--LICENSE",
+      "capability_tags": [
+        "redis",
+        "database-client"
+      ],
+      "category": "Databases and storage",
+      "description": "Use Python coroutine clients to send commands to Redis and manage connections.",
+      "license_evidence": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens. See source-inventory.json for exact inputs.",
+      "license_name": "MIT for redis-py client documentation",
+      "license_url": "https://github.com/redis/redis-py/blob/b31c0666ec27f8b59a7d64b8d99821a96afe7770/LICENSE",
+      "name": "redis-py",
+      "official_url": "http://127.0.0.1:8765/redis-py/",
+      "package_name": "redis",
+      "slug": "redis-py",
+      "version": "grader-2026-12-01"
+    },
+    "pages": [
+      {
+        "allowed_redirect_urls": [],
+        "expect_code": false,
+        "expected_markers": [
+          "redis-py"
+        ],
+        "interactions": [],
+        "key": "guide",
+        "path": "index.html",
+        "purpose": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens."
+      }
+    ],
+    "profile": {
+      "article_selector": "article",
+      "name": "grader-local",
+      "readiness_timeout_ms": 20000,
+      "remove_selectors": [],
+      "resource_origins": [],
+      "resource_path_prefixes": []
+    },
+    "schema_version": 1,
+    "transform": {
+      "parser_version": "4.15.0",
+      "target_words": 260,
+      "version": "docs-v1"
+    }
+  },
+  "started_at": "2026-12-01T16:45:15.236097+00:00"
+}

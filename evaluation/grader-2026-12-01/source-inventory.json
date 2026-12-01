@@ -1,0 +1,1110 @@
+[
+  {
+    "library": "aiohttp",
+    "name": "aiohttp",
+    "category": "HTTP and networking",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/aio-libs/aiohttp/blob/b958ef9e5e34a92b3b23096c8a27a02780d3219e/docs/client_quickstart.rst",
+        "sha256": "dc742c2fb034cd415e5526390d5d266cc99e2912d9d5caba5bda78d69306fce6",
+        "lines": [
+          [
+            19,
+            247
+          ],
+          [
+            248,
+            315
+          ]
+        ]
+      }
+    ],
+    "terms": "Apache-2.0",
+    "notices": [
+      "notices/aiohttp--LICENSE.txt"
+    ],
+    "description": "Make asynchronous HTTP requests, reuse a client session, and stream response data.",
+    "project_home": "https://docs.aiohttp.org/en/stable/",
+    "document": "pages/aiohttp/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "17d3c54bbfd2812aca577853e3580c78a08b2b07972e91f65d035d4b519815bc",
+    "passages": 10,
+    "words": 1117
+  },
+  {
+    "library": "airflow",
+    "name": "Apache Airflow",
+    "category": "Data pipelines and workflow orchestration",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/apache/airflow/blob/ed5836773e1165866737c8013a35143c2e6a0afc/airflow-core/docs/core-concepts/overview.rst",
+        "sha256": "9940c6267a2be7764a473b2336d523a48874784635cc85e91be1439f7aae77f1",
+        "lines": [
+          [
+            18,
+            87
+          ],
+          [
+            196,
+            265
+          ]
+        ]
+      },
+      {
+        "kind": "upstream",
+        "source": "https://github.com/apache/airflow/blob/ed5836773e1165866737c8013a35143c2e6a0afc/airflow-core/docs/core-concepts/dags.rst",
+        "sha256": "212fbe0469c64c27023d608162776e7ff21d578c70cf8341c23547b6902a4af1",
+        "lines": [
+          [
+            39,
+            146
+          ],
+          [
+            185,
+            251
+          ]
+        ]
+      }
+    ],
+    "terms": "Apache-2.0",
+    "notices": [
+      "notices/airflow--LICENSE",
+      "notices/airflow--NOTICE"
+    ],
+    "description": "Define scheduled DAGs and coordinate dependencies between batch tasks.",
+    "project_home": "https://airflow.apache.org/docs/apache-airflow/3.3.2/",
+    "document": "pages/airflow/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "a1a45f89babe3280da8e8012164a35e761b65ef03aea9a006fb67c3ce6d333ce",
+    "passages": 12,
+    "words": 1987
+  },
+  {
+    "library": "beautifulsoup4",
+    "name": "Beautiful Soup",
+    "category": "Document parsing and extraction",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://files.pythonhosted.org/packages/c3/b0/1c6a16426d389813b48d95e26898aff79abbde42ad353958ad95cc8c9b21/beautifulsoup4-4.14.3.tar.gz",
+        "sha256": "0b745085feb1128dd51bf734802fa45a8e70e4943301766358a4fa222f66e5da",
+        "archive_member": "beautifulsoup4-4.14.3/doc/index.rst",
+        "lines": [
+          [
+            218,
+            290
+          ],
+          [
+            1081,
+            1183
+          ],
+          [
+            1245,
+            1297
+          ]
+        ]
+      }
+    ],
+    "terms": "MIT",
+    "notices": [
+      "notices/beautifulsoup4--LICENSE"
+    ],
+    "description": "Parse HTML or XML and locate matching tags and attributes in the document tree.",
+    "project_home": "https://www.crummy.com/software/BeautifulSoup/bs4/doc/",
+    "document": "pages/beautifulsoup4/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "3f30b2bb9eb236ecbc10c884ac53492b0e50f460426614a815749588aeb260ea",
+    "passages": 9,
+    "words": 930
+  },
+  {
+    "library": "cattrs",
+    "name": "cattrs",
+    "category": "Serialization and validation",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/python-attrs/cattrs/blob/150d96fa9ed27bafd5e7be744e236e6e1efc214d/docs/usage.md",
+        "sha256": "1ae5fed61c74b1b8f7dfb2effb2b75aab76388dacb57f1eacde9b89aaa08657e",
+        "lines": [
+          [
+            1,
+            166
+          ]
+        ]
+      },
+      {
+        "kind": "upstream",
+        "source": "https://github.com/python-attrs/cattrs/blob/150d96fa9ed27bafd5e7be744e236e6e1efc214d/docs/basics.md",
+        "sha256": "3b251319504d5c666087f51cfa32a75e6387057d86270712b61eedbedb7cfbd3",
+        "lines": [
+          [
+            1,
+            106
+          ]
+        ]
+      }
+    ],
+    "terms": "MIT",
+    "notices": [
+      "notices/cattrs--LICENSE"
+    ],
+    "description": "Convert between typed Python objects and unstructured dictionaries using configurable hooks.",
+    "project_home": "https://catt.rs/en/stable/",
+    "document": "pages/cattrs/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "037fabba5c29a7be7de3f51b0baaa6aa7884ab2a5021a34ea4c8ae31e73876a8",
+    "passages": 8,
+    "words": 1083
+  },
+  {
+    "library": "dagster",
+    "name": "Dagster",
+    "category": "Data pipelines and workflow orchestration",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/dagster-io/dagster/blob/21af8cccb8dac09e78454cbfc8818c91c3edfa58/docs/docs/getting-started/quickstart.md",
+        "sha256": "91d371f0b68b6d1d681945c9b2e6e60245d4fce789a5a0b327d0e62ff817d200",
+        "lines": [
+          [
+            9,
+            15
+          ],
+          [
+            157,
+            175
+          ],
+          [
+            210,
+            227
+          ]
+        ]
+      },
+      {
+        "kind": "upstream",
+        "source": "https://github.com/dagster-io/dagster/blob/21af8cccb8dac09e78454cbfc8818c91c3edfa58/examples/docs_snippets/docs_snippets/getting_started/quickstart/assets.py",
+        "sha256": "7a49831b1695d5732d4786a834f8476b55b6c80013eff68c5797b67dd2cb85c7",
+        "lines": [
+          [
+            1,
+            21
+          ]
+        ]
+      },
+      {
+        "kind": "upstream",
+        "source": "https://github.com/dagster-io/dagster/blob/21af8cccb8dac09e78454cbfc8818c91c3edfa58/docs/docs/guides/build/assets/defining-assets-with-asset-dependencies.md",
+        "sha256": "2e3075bd37fe4d04adc60674bfb15115e6f7eca2dfe682385178e35ba9ba08ac",
+        "lines": [
+          [
+            9,
+            26
+          ]
+        ]
+      }
+    ],
+    "terms": "Apache-2.0",
+    "notices": [
+      "notices/dagster--LICENSE"
+    ],
+    "description": "Define data assets, materialize them, and track their dependencies in a pipeline.",
+    "project_home": "https://dagster.io/",
+    "document": "pages/dagster/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "ccb0bd8ef71071c5e88abfb41fdb7cacd8a7beffa60cc0b67632461c5087bd61",
+    "passages": 4,
+    "words": 270
+  },
+  {
+    "library": "httpx",
+    "name": "HTTPX",
+    "category": "HTTP and networking",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/encode/httpx/blob/e347fb5e93b91f7cf63a575f595f33db8d90fe20/docs/quickstart.md",
+        "sha256": "c911c7def119041a4ad2b436548eacc00a825ee5cb5c234b85a8e04c8da64811",
+        "lines": [
+          [
+            1,
+            123
+          ],
+          [
+            134,
+            226
+          ],
+          [
+            227,
+            263
+          ]
+        ]
+      }
+    ],
+    "terms": "BSD-3-Clause",
+    "notices": [
+      "notices/httpx--LICENSE.md"
+    ],
+    "description": "Send HTTP requests and handle JSON, binary content, form fields and file uploads.",
+    "project_home": "https://www.python-httpx.org/",
+    "document": "pages/httpx/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "4c7655b2cb7a99ff4e3712b37082f07f83bf0079ca8123bf3ce05fe7c27f7d94",
+    "passages": 9,
+    "words": 720
+  },
+  {
+    "library": "jsonschema",
+    "name": "jsonschema",
+    "category": "Serialization and validation",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/python-jsonschema/jsonschema/blob/64b62de5df4ec52d7679c770427329e86a22c395/docs/referencing.rst",
+        "sha256": "493da2dbdf93a34066387e93c175e682961e6239ab68731a34f95b97a5219407",
+        "lines": [
+          [
+            2,
+            147
+          ]
+        ]
+      }
+    ],
+    "terms": "MIT",
+    "notices": [
+      "notices/jsonschema--COPYING"
+    ],
+    "description": "Validate JSON with schemas that reference other schemas through a resource registry.",
+    "project_home": "https://python-jsonschema.readthedocs.io/en/stable/",
+    "document": "pages/jsonschema/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "04581b7dc96b72700eb7308ab0f168c1838c2f2998b20a9c1e2d309fa1a20ab0",
+    "passages": 5,
+    "words": 845
+  },
+  {
+    "library": "kedro",
+    "name": "Kedro",
+    "category": "Data pipelines and workflow orchestration",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/kedro-org/kedro/blob/2b7bc36e2e57d3f23f1f152a45194e4b2b46a65d/docs/tutorials/spaceflights_tutorial.md",
+        "sha256": "7ddecd335c59dd00793675450bd7fbfcba84ea8626c4800fb2b6cb769833fa79",
+        "lines": [
+          [
+            5,
+            28
+          ],
+          [
+            42,
+            76
+          ]
+        ]
+      },
+      {
+        "kind": "upstream",
+        "source": "https://github.com/kedro-org/kedro/blob/2b7bc36e2e57d3f23f1f152a45194e4b2b46a65d/docs/build/nodes.md",
+        "sha256": "757702f61325210aca96409781fdf4c1e8bfdb6fadb62f2cdadeb58a33e2864d",
+        "lines": [
+          [
+            5,
+            199
+          ]
+        ]
+      }
+    ],
+    "terms": "Apache-2.0",
+    "notices": [
+      "notices/kedro--LICENSE.md"
+    ],
+    "description": "Compose Python functions into pipeline nodes with named inputs, outputs and datasets.",
+    "project_home": "https://docs.kedro.org/en/stable/",
+    "document": "pages/kedro/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "c610fed641e9e93ba82d3761f6f4a22946c3c372bc9554a94b6b08df8510f300",
+    "passages": 15,
+    "words": 1154
+  },
+  {
+    "library": "luigi",
+    "name": "Luigi",
+    "category": "Data pipelines and workflow orchestration",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/spotify/luigi/blob/b61d78e7787a9c4bd707dd0a8b05c873a47b7c67/doc/mypy.rst",
+        "sha256": "90044af0a35d6ba0557c2aab1faa9793ba1a4e0789ff2b1c65a9c128c8d79e4c",
+        "lines": [
+          [
+            1,
+            42
+          ]
+        ]
+      },
+      {
+        "kind": "upstream",
+        "source": "https://github.com/spotify/luigi/blob/b61d78e7787a9c4bd707dd0a8b05c873a47b7c67/doc/tasks.rst",
+        "sha256": "0dc87baccd7eed9fe1e76d9d73c9dc3f86cd545d1492293439d164b8d682cc91",
+        "lines": [
+          [
+            1,
+            165
+          ],
+          [
+            186,
+            219
+          ]
+        ]
+      }
+    ],
+    "terms": "Apache-2.0",
+    "notices": [
+      "notices/luigi--LICENSE"
+    ],
+    "description": "Build workflows from tasks that declare their dependencies and completion targets.",
+    "project_home": "https://luigi.readthedocs.io/en/stable/",
+    "document": "pages/luigi/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "86da2080fe8024f59c98cb39760292bf1eeb4dc0061612c2638afc2fc3833211",
+    "passages": 10,
+    "words": 813
+  },
+  {
+    "library": "marshmallow",
+    "name": "Marshmallow",
+    "category": "Serialization and validation",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/marshmallow-code/marshmallow/blob/567dfde1763c0bf84434f0fc180e6eed4f2c6801/docs/quickstart.rst",
+        "sha256": "43ee2f003c77dfeac8f8aa2af571a07fecbfbe9ecf65c7695030c61af2a59bbf",
+        "lines": [
+          [
+            1,
+            173
+          ],
+          [
+            174,
+            334
+          ]
+        ]
+      }
+    ],
+    "terms": "MIT",
+    "notices": [
+      "notices/marshmallow--LICENSE",
+      "notices/marshmallow--NOTICE"
+    ],
+    "description": "Serialize Python data and validate incoming records against explicit field schemas.",
+    "project_home": "https://marshmallow.readthedocs.io/en/3.x-line/",
+    "document": "pages/marshmallow/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "11420f209fa11561cf46857838759115e2fbbb063de4d71206d7d11dc7a94aea",
+    "passages": 10,
+    "words": 1041
+  },
+  {
+    "library": "msgspec",
+    "name": "msgspec",
+    "category": "Serialization and validation",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/jcrist/msgspec/blob/45b54247816cfd75056ede07795637eb93b0c6d0/README.md",
+        "sha256": "b485d9bde3febcf8b1e2ae5f0a2674e29e8c37fd4b344f2ce3a580de88099b05",
+        "lines": [
+          [
+            53,
+            94
+          ]
+        ]
+      },
+      {
+        "kind": "upstream",
+        "source": "https://github.com/jcrist/msgspec/blob/45b54247816cfd75056ede07795637eb93b0c6d0/docs/usage.rst",
+        "sha256": "8b6bf8e773585516b832790cf52763235dd0c9d65a4f7bdce2fda5d03b5c3959",
+        "lines": [
+          [
+            1,
+            250
+          ]
+        ]
+      }
+    ],
+    "terms": "BSD-3-Clause",
+    "notices": [
+      "notices/msgspec--LICENSE"
+    ],
+    "description": "Encode and decode JSON or MessagePack, validating data against typed structures.",
+    "project_home": "https://pypi.org/project/msgspec/",
+    "document": "pages/msgspec/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "353a4487fdca5713be4048a7159d83d8d3eee8655a2a5fd62e3553fdaa757b66",
+    "passages": 8,
+    "words": 1111
+  },
+  {
+    "library": "nltk",
+    "name": "NLTK",
+    "category": "Text processing and retrieval",
+    "origins": [
+      {
+        "kind": "original",
+        "source": "originals/nltk.md",
+        "sha256": "88e702ccaee8c6bf795923e19b7b926453f102648c8ca59c25585cd814b994c2",
+        "reference": "https://www.nltk.org/api/nltk.tokenize.html"
+      }
+    ],
+    "terms": "Original LibLens grader material",
+    "notices": [],
+    "description": "Tokenize text and count words or adjacent token pairs across documents.",
+    "project_home": "https://www.nltk.org/",
+    "document": "pages/nltk/index.html",
+    "adaptation": "Original example written for this LibLens grader edition.",
+    "snapshot": "c0d4bd772348b3cdbe1ded4245c3e1dbfb9bc59b81bd354fee490542b52ee668",
+    "passages": 2,
+    "words": 228
+  },
+  {
+    "library": "pdfplumber",
+    "name": "pdfplumber",
+    "category": "Document parsing and extraction",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/jsvine/pdfplumber/blob/af4c1b149d736e876197c345a6b0378d17b3d189/README.md",
+        "sha256": "d46006d0be60bbc20f3ba1120f87c233ae4dedf1c813a02bc6a4d6f896d8a3b3",
+        "lines": [
+          [
+            56,
+            132
+          ],
+          [
+            342,
+            451
+          ]
+        ]
+      }
+    ],
+    "terms": "MIT",
+    "notices": [
+      "notices/pdfplumber--LICENSE.txt"
+    ],
+    "description": "Inspect PDF page layout, extract text and detect table cells, rows and columns.",
+    "project_home": "https://pypi.org/project/pdfplumber/",
+    "document": "pages/pdfplumber/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "37a1e798bd9de01998cc0c8959a82907f8f871317cae2a7b933e97075484d0e3",
+    "passages": 13,
+    "words": 2218
+  },
+  {
+    "library": "peewee",
+    "name": "Peewee",
+    "category": "Databases and storage",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/coleifer/peewee/blob/8b49200208d50cbf4baebc317549efc1a70e0673/docs/peewee/quickstart.rst",
+        "sha256": "3017e184d546b5ba06efdf64b55edb3a3810d4f645c30e3ccd3fbb4d872ede3a",
+        "lines": [
+          [
+            1,
+            195
+          ]
+        ]
+      }
+    ],
+    "terms": "MIT",
+    "notices": [
+      "notices/peewee--LICENSE"
+    ],
+    "description": "Define relational models and build database queries using a Python ORM.",
+    "project_home": "https://docs.peewee-orm.com/en/latest/",
+    "document": "pages/peewee/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "3a5e883f367b3ef280265d5235f37caed150f2388c18c6644726096e460ac0e8",
+    "passages": 9,
+    "words": 525
+  },
+  {
+    "library": "prefect",
+    "name": "Prefect",
+    "category": "Data pipelines and workflow orchestration",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/PrefectHQ/prefect/blob/6f9a073374631a7d80c9cbc5b652550660ea8a21/docs/v3/get-started/quickstart.mdx",
+        "sha256": "a9983a41a68e3f96a4553d0d311ecf2bc85f98830df17a9c299af628d5b1ac86",
+        "lines": [
+          [
+            9,
+            10
+          ],
+          [
+            121,
+            138
+          ],
+          [
+            147,
+            181
+          ]
+        ]
+      },
+      {
+        "kind": "upstream",
+        "source": "https://github.com/PrefectHQ/prefect/blob/6f9a073374631a7d80c9cbc5b652550660ea8a21/docs/v3/concepts/schedules.mdx",
+        "sha256": "434b1a8303f388306bf177209bf49a12c66a28118899b60545a96fc956a1cefc",
+        "lines": [
+          [
+            9,
+            180
+          ]
+        ]
+      }
+    ],
+    "terms": "Apache-2.0",
+    "notices": [
+      "notices/prefect--LICENSE"
+    ],
+    "description": "Run Python flows and tasks with tracked state and recurring deployment schedules.",
+    "project_home": "https://www.prefect.io/",
+    "document": "pages/prefect/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "43a27a29935555f2b8dd418b3de2c64981c7f65c3b7b9feb88842de6d300fda8",
+    "passages": 10,
+    "words": 1552
+  },
+  {
+    "library": "psycopg",
+    "name": "Psycopg",
+    "category": "Databases and storage",
+    "origins": [
+      {
+        "kind": "original",
+        "source": "originals/psycopg.md",
+        "sha256": "af31557d185536397a56ebe265086160552196a03a2d65e2cb2a2457a5dfcd67",
+        "reference": "https://www.psycopg.org/psycopg3/docs/basic/usage.html"
+      }
+    ],
+    "terms": "Original LibLens grader material",
+    "notices": [],
+    "description": "Execute parameterized SQL and manage PostgreSQL transactions with Python cursors.",
+    "project_home": "https://www.psycopg.org/psycopg3/docs/",
+    "document": "pages/psycopg/index.html",
+    "adaptation": "Original example written for this LibLens grader edition.",
+    "snapshot": "9196d9db7b7038564fea5b99722e56be3ef95a6f8b18026ecb20867efe2e711a",
+    "passages": 2,
+    "words": 228
+  },
+  {
+    "library": "pydantic",
+    "name": "Pydantic",
+    "category": "Serialization and validation",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/pydantic/pydantic/blob/1cf2055e62c225057c7e1a3a81c3317c37c1b3e4/docs/concepts/models.md",
+        "sha256": "77da70153d93b904cefb92901911e5b4e0fe20d8210e9dfc574841a90063ca50",
+        "lines": [
+          [
+            53,
+            179
+          ],
+          [
+            180,
+            339
+          ],
+          [
+            468,
+            545
+          ]
+        ]
+      }
+    ],
+    "terms": "MIT",
+    "notices": [
+      "notices/pydantic--LICENSE"
+    ],
+    "description": "Validate structured input and nested records using Python type annotations.",
+    "project_home": "https://pydantic.dev/",
+    "document": "pages/pydantic/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "6bfe817f009a59ddacd905f96e32f87ae16af20bf8247ded32b1b3b6f76e7ff9",
+    "passages": 8,
+    "words": 1626
+  },
+  {
+    "library": "pymongo",
+    "name": "PyMongo",
+    "category": "Databases and storage",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/mongodb/mongo-python-driver/blob/4f7f34df583e1e2e2c3bbb6b30ebe3d83c57fb23/README.md",
+        "sha256": "e986421fcb49046cacfde8f0e5cf692c37851717c0225e38332fe6551d128542",
+        "lines": [
+          [
+            9,
+            19
+          ],
+          [
+            164,
+            200
+          ]
+        ]
+      }
+    ],
+    "terms": "Apache-2.0 (MongoDB Python driver README)",
+    "notices": [
+      "notices/mongo-driver--LICENSE",
+      "notices/mongo-driver--THIRD-PARTY-NOTICES"
+    ],
+    "description": "Connect Python to MongoDB collections and insert, filter and retrieve documents.",
+    "project_home": "https://www.mongodb.com/docs/languages/python/pymongo-driver/current/",
+    "document": "pages/pymongo/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "197f42a59951469b3e0045caa5b6d94d48b63528920fe4953182b3958d77bffc",
+    "passages": 2,
+    "words": 153
+  },
+  {
+    "library": "pymupdf",
+    "name": "PyMuPDF",
+    "category": "Document parsing and extraction",
+    "origins": [
+      {
+        "kind": "original",
+        "source": "originals/pymupdf.md",
+        "sha256": "9f754ae53660e34c2362d6c1b32fa44de5a727af719ea09b6cb985e646e34bec",
+        "reference": "https://pymupdf.readthedocs.io/en/latest/page.html"
+      }
+    ],
+    "terms": "Original LibLens grader material",
+    "notices": [],
+    "description": "Read text from PDFs, inspect detected tables and render a page or a selected region.",
+    "project_home": "https://pymupdf.readthedocs.io/en/latest/",
+    "document": "pages/pymupdf/index.html",
+    "adaptation": "Original example written for this LibLens grader edition.",
+    "snapshot": "f1103bf78e71818d8d7a2c8f7fa3c0ac7ce893c93d2dc43c6704eb449ef37a19",
+    "passages": 3,
+    "words": 222
+  },
+  {
+    "library": "pypdf",
+    "name": "pypdf",
+    "category": "Document parsing and extraction",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/py-pdf/pypdf/blob/865bfd1228641fd83dd70048be887071a466f7bb/docs/user/installation.md",
+        "sha256": "f175de034adfb4dedfeed00743741e93ab6c36099102c97ae2cb26ec825c8eb3",
+        "lines": [
+          [
+            1,
+            58
+          ]
+        ]
+      },
+      {
+        "kind": "upstream",
+        "source": "https://github.com/py-pdf/pypdf/blob/865bfd1228641fd83dd70048be887071a466f7bb/docs/user/extract-text.md",
+        "sha256": "6f94aa9ee05412f005f281bfd523370eea78ae4dc03b5e0146ec1eee23021250",
+        "lines": [
+          [
+            1,
+            39
+          ],
+          [
+            157,
+            181
+          ]
+        ]
+      }
+    ],
+    "terms": "BSD-3-Clause",
+    "notices": [
+      "notices/pypdf--LICENSE"
+    ],
+    "description": "Read PDF files and extract text using page coordinates or layout-aware output.",
+    "project_home": "https://pypdf.readthedocs.io/en/stable/",
+    "document": "pages/pypdf/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "b22ecb10f02ad5813f55ad4547d375c2a6dd1e53bb815dea8c53620673a5fd5c",
+    "passages": 5,
+    "words": 396
+  },
+  {
+    "library": "python-docx",
+    "name": "python-docx",
+    "category": "Document parsing and extraction",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/python-openxml/python-docx/blob/e45454602b53e8e572b179ccf1c91093ec9f4ed7/docs/user/quickstart.rst",
+        "sha256": "6b1637398b70f1fc31780149245b5a6876afc674a217dd07a49286398c396fcc",
+        "lines": [
+          [
+            3,
+            174
+          ],
+          [
+            220,
+            303
+          ]
+        ]
+      }
+    ],
+    "terms": "MIT",
+    "notices": [
+      "notices/python-docx--LICENSE",
+      "notices/python-docx--docs__themes_armstrong_LICENSE"
+    ],
+    "description": "Create and edit Word documents with paragraphs, tables, images and character styles.",
+    "project_home": "https://python-docx.readthedocs.io/en/latest/",
+    "document": "pages/python-docx/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "6946c086a18ff0661c2b8e27e6a8c95b1a739a1da4372e77072d5299e57f721e",
+    "passages": 10,
+    "words": 1388
+  },
+  {
+    "library": "rank-bm25",
+    "name": "rank-bm25",
+    "category": "Text processing and retrieval",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/dorianbrown/rank_bm25/blob/47aa3ddf8dc1ebeb7ef4e65f2b4536af44594099/README.md",
+        "sha256": "23a40bd06a7979547bb0cea3d9ee18ffed59f9931b885778477ece011a2b87d3",
+        "lines": [
+          [
+            32,
+            73
+          ]
+        ]
+      }
+    ],
+    "terms": "Apache-2.0",
+    "notices": [
+      "notices/rank-bm25--LICENSE"
+    ],
+    "description": "Rank a tokenized document collection by lexical relevance to a query.",
+    "project_home": "https://pypi.org/project/rank-bm25/",
+    "document": "pages/rank-bm25/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "66c2a05ccbd9e567ace8f7bf0c8f9dbee9a88f0e10dfb6990d273fd4617e504e",
+    "passages": 3,
+    "words": 228
+  },
+  {
+    "library": "rapidfuzz",
+    "name": "RapidFuzz",
+    "category": "Text processing and retrieval",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/rapidfuzz/RapidFuzz/blob/9eda587d993b86f04ba2433d4e07ddcb1a2b851a/README.md",
+        "sha256": "b40c3883449cb82c6a75bae5f3eab0f555db4e5cfe9dcdbc73f42f5119a84c00",
+        "lines": [
+          [
+            96,
+            200
+          ]
+        ]
+      }
+    ],
+    "terms": "MIT",
+    "notices": [
+      "notices/rapidfuzz--LICENSE"
+    ],
+    "description": "Measure string similarity and find approximate matches among many candidate strings.",
+    "project_home": "https://rapidfuzz.github.io/RapidFuzz/",
+    "document": "pages/rapidfuzz/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "6e0a808fde07874f7f5dea7e7935ad7ed30c19cb0d9b1123f672e7f601873f32",
+    "passages": 9,
+    "words": 577
+  },
+  {
+    "library": "redis-py",
+    "name": "redis-py",
+    "category": "Databases and storage",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/redis/redis-py/blob/b31c0666ec27f8b59a7d64b8d99821a96afe7770/docs/examples/asyncio_examples.ipynb",
+        "sha256": "b46135234a128446b13bd5114f1d63ed55dd417486ec8255775d07d4ab8574ad",
+        "selection": "Markdown and code inputs only; cell outputs and notebook metadata omitted."
+      }
+    ],
+    "terms": "MIT for redis-py client documentation",
+    "notices": [
+      "notices/redis-py--LICENSE"
+    ],
+    "description": "Use Python coroutine clients to send commands to Redis and manage connections.",
+    "project_home": "https://redis.readthedocs.io/en/stable/",
+    "document": "pages/redis-py/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "7bd801cfb8ad2db53c1356d39edc95d07cc1ee3181aab1e41f9d6a48b51c20dd",
+    "passages": 6,
+    "words": 624
+  },
+  {
+    "library": "regex",
+    "name": "regex",
+    "category": "Text processing and retrieval",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/mrabarnett/mrab-regex/blob/b46373a2613d0195f6e360d08085b83628166231/README.rst",
+        "sha256": "9f5f13476d46a4b22160fa52250768b6df8322a3ec43707e31f1cf983de23825",
+        "lines": [
+          [
+            16,
+            115
+          ],
+          [
+            527,
+            586
+          ],
+          [
+            866,
+            869
+          ],
+          [
+            989,
+            992
+          ]
+        ]
+      }
+    ],
+    "terms": "Apache-2.0 additions and CNRI Python 1.6 heritage",
+    "notices": [
+      "notices/regex--LICENSE.txt",
+      "notices/regex--CNRI-Python-1.6-LICENSE"
+    ],
+    "description": "Search Unicode text with pattern matching, fuzzy matching and grapheme-aware syntax.",
+    "project_home": "https://pypi.org/project/regex/",
+    "document": "pages/regex/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "20988cbfa28657d578bcb4981610b71cb9356abf49d659d0b1785ac67e8ccd19",
+    "passages": 10,
+    "words": 1002
+  },
+  {
+    "library": "requests",
+    "name": "Requests",
+    "category": "HTTP and networking",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/psf/requests/blob/3c7baaa05ab4aa49cc819ce3a819d260de19c157/docs/user/quickstart.rst",
+        "sha256": "5914de6a636d91ca2ca3a0df55ef8e57359e3fe364fb7176fdee60d231fe2e9f",
+        "lines": [
+          [
+            20,
+            166
+          ],
+          [
+            234,
+            304
+          ],
+          [
+            369,
+            443
+          ],
+          [
+            529,
+            573
+          ]
+        ]
+      }
+    ],
+    "terms": "Apache-2.0",
+    "notices": [
+      "notices/requests--LICENSE",
+      "notices/requests--NOTICE",
+      "notices/requests--docs__themes_LICENSE"
+    ],
+    "description": "Issue HTTP requests, send form data and inspect responses and timeouts.",
+    "project_home": "https://docs.python-requests.org/en/latest/",
+    "document": "pages/requests/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "fce18c729805cc70c366a52da43169870ae8b71812e66d2da23f72177362f00a",
+    "passages": 11,
+    "words": 1498
+  },
+  {
+    "library": "spacy",
+    "name": "spaCy",
+    "category": "Text processing and retrieval",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/explosion/spaCy/blob/a83cdd39f99fc405838029e3311890c24c5cd095/website/docs/usage/spacy-101.mdx",
+        "sha256": "ee858e82c036b3997af1497f14c2e4b63fc80c095fd974e144ca87d8964ee033",
+        "lines": [
+          [
+            157,
+            261
+          ],
+          [
+            375,
+            385
+          ]
+        ]
+      },
+      {
+        "kind": "upstream",
+        "source": "https://github.com/explosion/spaCy/blob/a83cdd39f99fc405838029e3311890c24c5cd095/website/docs/usage/linguistic-features.mdx",
+        "sha256": "0ea47434e31aab39bc204514675185528ebc5de1c6fbb2fec7db83e44d338b59",
+        "lines": [
+          [
+            29,
+            115
+          ],
+          [
+            511,
+            555
+          ]
+        ]
+      }
+    ],
+    "terms": "MIT",
+    "notices": [
+      "notices/spacy--LICENSE"
+    ],
+    "description": "Apply language pipelines for tokenization, morphology and named entity recognition.",
+    "project_home": "https://spacy.io/usage/",
+    "document": "pages/spacy/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "b0b15f88d08c9fcb82242f919e4009d3d559b0020180f82cdb126564b64de389",
+    "passages": 17,
+    "words": 1045
+  },
+  {
+    "library": "sqlalchemy",
+    "name": "SQLAlchemy",
+    "category": "Databases and storage",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/sqlalchemy/sqlalchemy/blob/a754bdfeb83e5eff76a496a9368e37bb0b749850/doc/build/intro.rst",
+        "sha256": "4b5a2431a2e12dd3c176f7cc8e95193c37fc2f51430775caaf0f05b9b8cb8122",
+        "lines": [
+          [
+            5,
+            52
+          ]
+        ]
+      },
+      {
+        "kind": "upstream",
+        "source": "https://github.com/sqlalchemy/sqlalchemy/blob/a754bdfeb83e5eff76a496a9368e37bb0b749850/doc/build/tutorial/data_select.rst",
+        "sha256": "1a465c31c90f471245666447b976dddabf031734edc190f7aebe8f34e5584c61",
+        "lines": [
+          [
+            12,
+            137
+          ],
+          [
+            138,
+            228
+          ]
+        ]
+      }
+    ],
+    "terms": "MIT",
+    "notices": [
+      "notices/sqlalchemy--LICENSE"
+    ],
+    "description": "Construct SQL select statements and retrieve rows or mapped entities in Python.",
+    "project_home": "https://pypi.org/project/SQLAlchemy/",
+    "document": "pages/sqlalchemy/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "ef764a89e55231acb1156c0f8b3ec781adabc55b2a1c9ae5446480191a4cd01f",
+    "passages": 8,
+    "words": 1379
+  },
+  {
+    "library": "treq",
+    "name": "treq",
+    "category": "HTTP and networking",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/twisted/treq/blob/99f17121ab7e42fa4f4d12578e45cf3a26e118d9/docs/index.rst",
+        "sha256": "a2d503d00f4a5b6e907f9b933cd5f9a1627af75f2000c2c64fabc17405c20a3a",
+        "lines": [
+          [
+            8,
+            87
+          ]
+        ]
+      },
+      {
+        "kind": "upstream",
+        "source": "https://github.com/twisted/treq/blob/99f17121ab7e42fa4f4d12578e45cf3a26e118d9/docs/howto.rst",
+        "sha256": "28adf2990e1862f038ec2b93d436d9817a3a5d16c5906f4373a844615488c6e3",
+        "lines": [
+          [
+            1,
+            80
+          ],
+          [
+            95,
+            125
+          ]
+        ]
+      }
+    ],
+    "terms": "MIT",
+    "notices": [
+      "notices/treq--LICENSE"
+    ],
+    "description": "Send HTTP requests and consume streaming responses in Twisted applications.",
+    "project_home": "https://treq.readthedocs.io/en/latest/",
+    "document": "pages/treq/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "ef33b498f1b05b8696dc7f60bd9c3fc52e09666bd6f240f90a5c77a4f0a73561",
+    "passages": 11,
+    "words": 660
+  },
+  {
+    "library": "urllib3",
+    "name": "urllib3",
+    "category": "HTTP and networking",
+    "origins": [
+      {
+        "kind": "upstream",
+        "source": "https://github.com/urllib3/urllib3/blob/3db5970fcc56666ed5e7d450816ece9cce55589f/docs/user-guide.rst",
+        "sha256": "71d7426194dbaea27998281e337f221f07c5e0baa02206b025661fd4a8deaae0",
+        "lines": [
+          [
+            16,
+            227
+          ],
+          [
+            267,
+            352
+          ]
+        ]
+      }
+    ],
+    "terms": "MIT",
+    "notices": [
+      "notices/urllib3--LICENSE.txt"
+    ],
+    "description": "Use HTTP connection pools to send requests and decode response bodies.",
+    "project_home": "https://urllib3.readthedocs.io/en/stable/",
+    "document": "pages/urllib3/index.html",
+    "adaptation": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.",
+    "snapshot": "8c31594ec604be499d5c4af50ff8ed0ee163821a539df1b9554c9a143e8601ef",
+    "passages": 9,
+    "words": 749
+  }
+]

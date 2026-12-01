@@ -1,0 +1,307 @@
+{
+  "checkout": "e8bc0b4ceae0b3a9fd87dcc51b3f669bd4796978",
+  "network": "macOS sandbox denied all network sockets; loopback and external probes denied",
+  "model_cache": "included in extracted ZIP",
+  "counts": {
+    "libraries": 30,
+    "documents": 30,
+    "passages": 248,
+    "tokens": 27468
+  },
+  "api_searches": [
+    {
+      "query": "download JSON with an asynchronous HTTP client",
+      "category": "HTTP and networking",
+      "mode": "bm25",
+      "top": "treq",
+      "hits": 5
+    },
+    {
+      "query": "download JSON with an asynchronous HTTP client",
+      "category": null,
+      "mode": "bm25",
+      "top": "treq",
+      "hits": 5
+    },
+    {
+      "query": "download JSON with an asynchronous HTTP client",
+      "category": "HTTP and networking",
+      "mode": "semantic",
+      "top": "aiohttp",
+      "hits": 5
+    },
+    {
+      "query": "download JSON with an asynchronous HTTP client",
+      "category": null,
+      "mode": "semantic",
+      "top": "aiohttp",
+      "hits": 5
+    },
+    {
+      "query": "download JSON with an asynchronous HTTP client",
+      "category": "HTTP and networking",
+      "mode": "hybrid",
+      "top": "aiohttp",
+      "hits": 5
+    },
+    {
+      "query": "download JSON with an asynchronous HTTP client",
+      "category": null,
+      "mode": "hybrid",
+      "top": "aiohttp",
+      "hits": 5
+    },
+    {
+      "query": "validate nested fields against a schema",
+      "category": "Serialization and validation",
+      "mode": "bm25",
+      "top": "pydantic",
+      "hits": 5
+    },
+    {
+      "query": "validate nested fields against a schema",
+      "category": null,
+      "mode": "bm25",
+      "top": "pydantic",
+      "hits": 5
+    },
+    {
+      "query": "validate nested fields against a schema",
+      "category": "Serialization and validation",
+      "mode": "semantic",
+      "top": "marshmallow",
+      "hits": 5
+    },
+    {
+      "query": "validate nested fields against a schema",
+      "category": null,
+      "mode": "semantic",
+      "top": "marshmallow",
+      "hits": 5
+    },
+    {
+      "query": "validate nested fields against a schema",
+      "category": "Serialization and validation",
+      "mode": "hybrid",
+      "top": "marshmallow",
+      "hits": 5
+    },
+    {
+      "query": "validate nested fields against a schema",
+      "category": null,
+      "mode": "hybrid",
+      "top": "marshmallow",
+      "hits": 5
+    },
+    {
+      "query": "extract tables from PDF pages",
+      "category": "Document parsing and extraction",
+      "mode": "bm25",
+      "top": "pdfplumber",
+      "hits": 5
+    },
+    {
+      "query": "extract tables from PDF pages",
+      "category": null,
+      "mode": "bm25",
+      "top": "pdfplumber",
+      "hits": 5
+    },
+    {
+      "query": "extract tables from PDF pages",
+      "category": "Document parsing and extraction",
+      "mode": "semantic",
+      "top": "pdfplumber",
+      "hits": 5
+    },
+    {
+      "query": "extract tables from PDF pages",
+      "category": null,
+      "mode": "semantic",
+      "top": "pdfplumber",
+      "hits": 5
+    },
+    {
+      "query": "extract tables from PDF pages",
+      "category": "Document parsing and extraction",
+      "mode": "hybrid",
+      "top": "pdfplumber",
+      "hits": 5
+    },
+    {
+      "query": "extract tables from PDF pages",
+      "category": null,
+      "mode": "hybrid",
+      "top": "pdfplumber",
+      "hits": 5
+    },
+    {
+      "query": "query rows inside a PostgreSQL transaction",
+      "category": "Databases and storage",
+      "mode": "bm25",
+      "top": "psycopg",
+      "hits": 4
+    },
+    {
+      "query": "query rows inside a PostgreSQL transaction",
+      "category": null,
+      "mode": "bm25",
+      "top": "psycopg",
+      "hits": 5
+    },
+    {
+      "query": "query rows inside a PostgreSQL transaction",
+      "category": "Databases and storage",
+      "mode": "semantic",
+      "top": "psycopg",
+      "hits": 5
+    },
+    {
+      "query": "query rows inside a PostgreSQL transaction",
+      "category": null,
+      "mode": "semantic",
+      "top": "psycopg",
+      "hits": 5
+    },
+    {
+      "query": "query rows inside a PostgreSQL transaction",
+      "category": "Databases and storage",
+      "mode": "hybrid",
+      "top": "psycopg",
+      "hits": 5
+    },
+    {
+      "query": "query rows inside a PostgreSQL transaction",
+      "category": null,
+      "mode": "hybrid",
+      "top": "psycopg",
+      "hits": 5
+    },
+    {
+      "query": "tokenize documents and count adjacent words",
+      "category": "Text processing and retrieval",
+      "mode": "bm25",
+      "top": "nltk",
+      "hits": 3
+    },
+    {
+      "query": "tokenize documents and count adjacent words",
+      "category": null,
+      "mode": "bm25",
+      "top": "nltk",
+      "hits": 5
+    },
+    {
+      "query": "tokenize documents and count adjacent words",
+      "category": "Text processing and retrieval",
+      "mode": "semantic",
+      "top": "nltk",
+      "hits": 5
+    },
+    {
+      "query": "tokenize documents and count adjacent words",
+      "category": null,
+      "mode": "semantic",
+      "top": "nltk",
+      "hits": 5
+    },
+    {
+      "query": "tokenize documents and count adjacent words",
+      "category": "Text processing and retrieval",
+      "mode": "hybrid",
+      "top": "nltk",
+      "hits": 5
+    },
+    {
+      "query": "tokenize documents and count adjacent words",
+      "category": null,
+      "mode": "hybrid",
+      "top": "nltk",
+      "hits": 5
+    },
+    {
+      "query": "schedule tasks and track pipeline dependencies",
+      "category": "Data pipelines and workflow orchestration",
+      "mode": "bm25",
+      "top": "luigi",
+      "hits": 5
+    },
+    {
+      "query": "schedule tasks and track pipeline dependencies",
+      "category": null,
+      "mode": "bm25",
+      "top": "luigi",
+      "hits": 5
+    },
+    {
+      "query": "schedule tasks and track pipeline dependencies",
+      "category": "Data pipelines and workflow orchestration",
+      "mode": "semantic",
+      "top": "airflow",
+      "hits": 5
+    },
+    {
+      "query": "schedule tasks and track pipeline dependencies",
+      "category": null,
+      "mode": "semantic",
+      "top": "airflow",
+      "hits": 5
+    },
+    {
+      "query": "schedule tasks and track pipeline dependencies",
+      "category": "Data pipelines and workflow orchestration",
+      "mode": "hybrid",
+      "top": "airflow",
+      "hits": 5
+    },
+    {
+      "query": "schedule tasks and track pipeline dependencies",
+      "category": null,
+      "mode": "hybrid",
+      "top": "airflow",
+      "hits": 5
+    }
+  ],
+  "archive_name": "liblens-grader-30-2026-12-01.zip",
+  "archive_sha256": "d524eeb3bb6f01807da455f6fb4d47c93a3edf1cb90533a3d26264bb93a834ab",
+  "archive_bytes": 79840752,
+  "verified_on": "2026-12-01",
+  "all_bundles_replayed": 30,
+  "capture_header_allowlist": [
+    "content-length",
+    "content-type"
+  ],
+  "html_external_subresources": 0,
+  "original_examples": [
+    "nltk",
+    "psycopg",
+    "pymupdf"
+  ],
+  "six_categories": true,
+  "browser_checks": {
+    "ui": [
+      {
+        "mode": "bm25",
+        "top": "pdfplumber",
+        "local_evidence": "http://127.0.0.1:8765/pdfplumber/index.html#section-8"
+      },
+      {
+        "mode": "semantic",
+        "top": "pdfplumber",
+        "local_evidence": "http://127.0.0.1:8765/pdfplumber/index.html#section-8"
+      },
+      {
+        "mode": "hybrid",
+        "top": "pdfplumber",
+        "local_evidence": "http://127.0.0.1:8765/pdfplumber/index.html#section-8"
+      }
+    ],
+    "external_browser_requests": 0,
+    "local_source_pages_checked": 30
+  },
+  "coverage": {
+    "total_searchable_words": 27369,
+    "minimum_per_library": 153,
+    "maximum_per_library": 2218
+  }
+}

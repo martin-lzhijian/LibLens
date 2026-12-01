@@ -1,0 +1,177 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Prefect — documentation excerpts</title></head><body><article><h1>Prefect — documentation excerpts</h1><p>Prefect is a workflow orchestration tool that helps you build, deploy, run, and monitor data pipelines. It makes complex workflows reliable by tracking dependencies and handling failures gracefully.</p>
+<p>If you're using Prefect Open Source, you'll run a server that backs your workflows. Install Prefect and start your local server:</p>
+<pre><code>prefect server start</code></pre>
+<p>If you prefer to run your Prefect server in a Docker container, you can use the following command:</p>
+<pre><code>docker run -p 4200:4200 -d --rm prefecthq/prefect:3-python3.12 prefect server start --host 0.0.0.0</code></pre>
+<p>Both commands start a server at <code>http://localhost:4200</code>. Keep this process running for this tutorial.</p>
+<p>Then, in a new terminal window, point Prefect at your server so your flow runs show up in its UI. This saves the setting to your active profile, so you only need to do it once:</p>
+<pre><code>prefect config set PREFECT_API_URL=http://127.0.0.1:4200/api</code></pre>
+<p>See Profiles for more on managing them.    Let's start with a boring Python script that fetches a list of customer ids and processes them all in parallel. You can find this code and other examples hosted in our quickstart repository.</p>
+<pre><code>from prefect import flow, task
+import random
+
+@task
+def get_customer_ids() -&gt; list[str]:
+    # Fetch customer IDs from a database or API
+    return [f"customer{n}" for n in random.choices(range(100), k=10)]
+
+@task
+def process_customer(customer_id: str) -&gt; str:
+    # Process a single customer
+    return f"Processed {customer_id}"
+
+@flow
+def main() -&gt; list[str]:
+    customer_ids = get_customer_ids()
+    # Map the process_customer task across all customer IDs
+    results = process_customer.map(customer_ids)
+    return results
+
+
+if __name__ == "__main__":
+    main()</code></pre>
+<p>This looks like the ordinary Python you'd write, except there is:</p>
+<ul>
+<li>a <code>@flow</code> decorator on the script's entrypoint.</li>
+<li>a <code>@task</code> decorator on each function called within the flow.</li>
+</ul>
+<p>You can add one or more schedules to any deployed flow. Schedules tell Prefect when and how to create new flow runs. You can add a schedule to a deployed flow in the Prefect UI, in the CLI through the <code>prefect deployment schedule</code> command, or the <code>prefect.yaml</code> configuration file.</p>
+<h2 id="section-1">Schedule types</h2>
+<p>Prefect supports three types of schedules:</p>
+<ul>
+<li><code>Cron</code> is most appropriate for users who are already familiar with <code>cron</code> from previous use.</li>
+<li><code>Interval</code> is best suited for deployments that run at some consistent cadence that isn't related to absolute time.</li>
+<li><code>RRule</code> is best suited for deployments that rely on calendar logic for simple recurring schedules, irregular intervals, exclusions, or day-of-month adjustments.</li>
+</ul>
+
+**Schedules can be inactive**
+
+<p>When you create or edit a schedule, you can set the <code>active</code> property to <code>False</code> in Python (or <code>false</code> in a YAML file) to deactivate the schedule. This is useful to keep the schedule configuration but temporarily stop the schedule from creating new flow runs. If you leave <code>active</code> unset, redeploying keeps an existing schedule's state, so a schedule that you paused stays paused. Schedules without a <code>slug</code> count as existing when their definition and parameters are unchanged. </p>
+<h3 id="section-2">Cron</h3>
+<p>A <code>Cron</code> schedule uses a standard <code>cron</code> string to define when flow runs should occur. This is ideal for schedules tied to specific clock times and dates (e.g., "every Monday at 9:00 AM"). You may also provide a timezone to enforce daylight saving time (DST) behaviors.</p>
+<p>Prefect's cron scheduling is based on the <code>croniter</code> library, allowing it to interpret familiar cron expressions. For example, the expression <code>0 9 * * MON-FRI</code> means "at 9:00 AM on every Monday through Friday".</p>
+
+**Supported `croniter` features**
+
+<p>While Prefect supports most features of <code>croniter</code> for creating <code>cron</code>-like schedules, it does not support "R" random or "H" hashed keyword expressions or the schedule jittering possible with those expressions. </p>
+<p><code>Cron</code> properties include:</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cron</td>
+<td>A valid <code>cron</code> string. (Required)</td>
+</tr>
+<tr>
+<td>day_or</td>
+<td>Boolean indicating how <code>croniter</code> handles <code>day</code> and <code>day_of_week</code> entries. Default is <code>True</code>.</td>
+</tr>
+<tr>
+<td>timezone</td>
+<td>String name of a time zone. (See the IANA Time Zone Database for valid time zones.)</td>
+</tr>
+</tbody>
+</table>
+<h4 id="section-3">How the <code>day_or</code> property works</h4>
+<p>The <code>day_or</code> property defaults to <code>True</code>, matching the behavior of <code>cron</code>.</p>
+<p>In this mode, if you specify a <code>day</code> (of the month) entry and a <code>day_of_week</code> entry, the schedule runs a flow on both the specified day of the month <em>and</em> on the specified day of the week.</p>
+<p>The "or" in <code>day_or</code> refers to the two entries treated like an <code>OR</code> statement. The schedule should include both, as in the SQL statement:</p>
+<pre><code>SELECT * FROM employees WHERE first_name = 'Ford' OR last_name = 'Prefect';</code></pre>
+<p>For example, with <code>day_or</code> set to <code>True</code>, the cron schedule <code>* * 3 1 2</code> runs a flow every minute on the third day of the month and on Tuesday (the second day of the week) in January (the first month of the year).</p>
+<p>With <code>day_or</code> set to <code>False</code>, the <code>day</code> (of the month) and <code>day_of_week</code> entries are joined with the more restrictive <code>AND</code> operation, as in the SQL statement:</p>
+<pre><code>SELECT * from employees WHERE first_name = 'Zaphod' AND last_name = 'Beeblebrox';</code></pre>
+<p>For example, the same schedule, when <code>day_or</code> is <code>False</code>, runs a flow on every minute on the <strong>third Tuesday</strong> in January. This behavior matches <code>fcron</code> instead of <code>cron</code>.</p>
+
+**Daylight saving time considerations**
+
+<p>If the <code>timezone</code> is a DST-observing one, then the schedule adjusts itself appropriately.</p>
+<p>The <code>cron</code> rules for DST are based on schedule times, not intervals. This means that an hourly <code>cron</code> schedule fires on every new schedule hour, not every elapsed hour. For example, when clocks are set back, this results in a two-hour pause as the schedule will fire <em>the first time</em> 1 AM is reached and <em>the first time</em> 2 AM is reached, 120 minutes later.</p>
+<p>Longer schedules, such as one that fires at 9 AM every morning, adjust for DST automatically. </p>
+<h3 id="section-4">Interval</h3>
+<p>As the name suggests, an <code>Interval</code> schedule is best for deployments that need to run at a consistent cadence not strictly tied to absolute clock time (e.g., "every 10 minutes" or "every 3 hours"). It creates new flow runs on a regular interval which can be anchored to a specific <code>anchor_date</code>.</p>
+<p>The <code>interval</code> value accepts multiple formats:</p>
+<ul>
+<li>Integer or float (seconds): <code>600</code>, <code>3600.5</code></li>
+<li>ISO 8601 duration strings: <code>PT10M</code> (10 minutes), <code>PT1H30M</code> (1 hour 30 minutes), <code>P1D</code> (1 day)</li>
+<li>Time format strings: <code>1:30:00</code> (1 hour 30 minutes), <code>00:10:00</code> (10 minutes)</li>
+</ul>
+<pre><code>schedule:
+  interval: PT10M  # 10 minutes, equivalent to 600
+  timezone: America/Chicago</code></pre>
+<p><code>Interval</code> properties include:</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>interval</td>
+<td>Time between flow runs. Accepts seconds (int/float), ISO 8601 durations, or time format strings. (Required)</td>
+</tr>
+<tr>
+<td>anchor_date</td>
+<td><code>datetime.datetime</code> indicating the starting or "anchor" date to begin the schedule. If no <code>anchor_date</code> is supplied, the current UTC time is used.</td>
+</tr>
+<tr>
+<td>timezone</td>
+<td>String name of a time zone, used to enforce localization behaviors like DST boundaries. (See the IANA Time Zone Database for valid time zones.)</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>anchor_date</code> does not indicate a "start time" for the schedule, but a fixed point to compute intervals. If the anchor date is in the future, then schedule dates are computed by subtracting the <code>interval</code> from it.</p>
+
+**Daylight saving time considerations**
+
+<p>If the schedule's <code>anchor_date</code> or <code>timezone</code> are provided with a DST-observing timezone, then the schedule adjusts itself appropriately. Intervals greater than 24 hours will follow DST conventions, while intervals of less than 24 hours will follow UTC intervals.</p>
+<p>For example, an hourly schedule will fire every UTC hour, even across DST boundaries. When clocks are set back, this results in two runs that <em>appear</em> to be scheduled for 1 AM local time, even though they are an hour apart in UTC time.</p>
+<p>For longer intervals, like a daily schedule, the interval schedule adjusts for DST boundaries so that the clock-hour remains constant. This means that a daily schedule that always fires at 9 AM will observe DST and continue to fire at 9 AM in the local time zone. </p>
+<h3 id="section-5">RRule</h3>
+<p>For complex scheduling needs that go beyond simple cron expressions or fixed intervals, <code>RRule</code> (Recurrence Rule) is the most powerful option. It's ideal for deployments that rely on calendar-based logic, such as "the last weekday of each month," "every other Tuesday," or schedules with specific exclusions.</p>
+<p><code>RRule</code> scheduling supports iCal recurrence rules, providing a rich syntax for defining a wide array of repetitive schedules, from yearly down to every minute.</p>
+<p>RRules are appropriate for any kind of calendar-date manipulation, including simple repetition, irregular intervals, exclusions, week day or day-of-month adjustments, and more. RRules can represent complex logic like:</p>
+<ul>
+<li>The last weekday of each month</li>
+<li>The fourth Thursday of November</li>
+<li>Every other day of the week</li>
+</ul>
+<p><code>RRule</code> properties include:</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rrule</td>
+<td>String representation of an RRule schedule. See the <code>rrulestr</code> examples for syntax.</td>
+</tr>
+<tr>
+<td>timezone</td>
+<td>String name of a time zone. See the IANA Time Zone Database for valid time zones.</td>
+</tr>
+</tbody>
+</table>
+<p>You may find it useful to use an RRule string generator such as the iCalendar.org RRule Tool to help create valid RRules.</p>
+<pre><code>schedule:
+  rrule: 'FREQ=WEEKLY;BYDAY=MO,WE,FR;UNTIL=20240730T040000Z'</code></pre>
+
+**RRule restrictions**
+The max supported character length of an `rrulestr` is 6,500 characters
+
+<p><code>COUNT</code> is not supported. Please use <code>UNTIL</code> or the <code>/deployments/{id}/runs</code> endpoint to schedule a fixed number of flow runs.</p>
+<p><code>INTERVAL</code> must be at least 1. Creating or updating a schedule with <code>INTERVAL=0</code> is rejected. </p>
+
+**Daylight saving time considerations**
+
+<p>As a calendar-oriented standard, <code>RRules</code> are sensitive to the initial timezone provided. A 9 AM daily schedule with a DST-aware start date maintains a local 9 AM time through DST boundaries. A 9 AM daily schedule with a UTC start date maintains a 9 AM UTC time. </p>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/PrefectHQ/prefect/blob/6f9a073374631a7d80c9cbc5b652550660ea8a21/docs/v3/get-started/quickstart.mdx">https://github.com/PrefectHQ/prefect/blob/6f9a073374631a7d80c9cbc5b652550660ea8a21/docs/v3/get-started/quickstart.mdx</a></li><li><a href="https://github.com/PrefectHQ/prefect/blob/6f9a073374631a7d80c9cbc5b652550660ea8a21/docs/v3/concepts/schedules.mdx">https://github.com/PrefectHQ/prefect/blob/6f9a073374631a7d80c9cbc5b652550660ea8a21/docs/v3/concepts/schedules.mdx</a></li></ul></footer></body></html>

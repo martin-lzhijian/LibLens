@@ -1,0 +1,128 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>spaCy — documentation excerpts</title></head><body><article><h1>spaCy — documentation excerpts</h1><h2 id="section-1">Linguistic annotations</h2>
+<p>spaCy provides a variety of linguistic annotations to give you <strong>insights into a text's grammatical structure</strong>. This includes the word types, like the parts of speech, and how the words are related to each other. For example, if you're analyzing text, it makes a huge difference whether a noun is the subject of a sentence, or the object – or whether "google" is used as a verb, or refers to the website or company in a specific context.</p>
+<blockquote>
+<h4 id="section-2">Loading pipelines</h4>
+<pre><code>$ python -m spacy download en_core_web_sm
+
+&gt;&gt;&gt; import spacy
+&gt;&gt;&gt; nlp = spacy.load("en_core_web_sm")</code></pre>
+</blockquote>
+<p>Once you've downloaded and installed a trained pipeline, you can load it via <code>spacy.load</code>. This will return a <code>Language</code> object containing all components and data needed to process text. We usually call it <code>nlp</code>. Calling the <code>nlp</code> object on a string of text will return a processed <code>Doc</code>:</p>
+<pre><code>import spacy
+
+nlp = spacy.load("en_core_web_sm")
+doc = nlp("Apple is looking at buying U.K. startup for $1 billion")
+for token in doc:
+    print(token.text, token.pos_, token.dep_)</code></pre>
+<p>Even though a <code>Doc</code> is processed – e.g. split into individual words and annotated – it still holds <strong>all information of the original text</strong>, like whitespace characters. You can always get the offset of a token into the original string, or reconstruct the original by joining the tokens and their trailing whitespace. This way, you'll never lose any information when processing text with spaCy.</p>
+<h3 id="section-3">Tokenization</h3>
+<p>To learn more about how spaCy's tokenization rules work in detail, how to <strong>customize and replace</strong> the default tokenizer and how to <strong>add language-specific data</strong>, see the usage guides on language data and customizing the tokenizer.</p>
+<h3 id="section-4">Part-of-speech tags and dependencies</h3>
+<p>To learn more about <strong>part-of-speech tagging</strong> and rule-based morphology, and how to <strong>navigate and use the parse tree</strong> effectively, see the usage guides on part-of-speech tagging and using the dependency parse.</p>
+<h3 id="section-5">Named Entities</h3>
+<p>To learn more about entity recognition in spaCy, how to <strong>add your own entities</strong> to a document and how to <strong>train and update</strong> the entity predictions of a model, see the usage guides on named entity recognition and training pipelines.</p>
+<h3 id="section-6">Word vectors and similarity</h3>
+<p>To learn more about word vectors, how to <strong>customize them</strong> and how to load <strong>your own vectors</strong> into spaCy, see the usage guide on using word vectors and semantic similarities.</p>
+<h2 id="section-7">Pipelines</h2>
+<p>To learn more about <strong>how processing pipelines work</strong> in detail, how to enable and disable their components, and how to <strong>create your own</strong>, see the usage guide on language processing pipelines.</p>
+<h2 id="section-8">Serialization</h2>
+<p>To learn more about how to <strong>save and load your own pipelines</strong>, see the usage guide on saving and loading.</p>
+<h2 id="section-9">Part-of-speech tagging</h2>
+<p>For a list of the fine-grained and coarse-grained part-of-speech tags assigned by spaCy's models across different languages, see the label schemes documented in the models directory.</p>
+<h2 id="section-10">Morphology</h2>
+<p>Inflectional morphology is the process by which a root form of a word is modified by adding prefixes or suffixes that specify its grammatical function but do not change its part-of-speech. We say that a <strong>lemma</strong> (root form) is <strong>inflected</strong> (modified/combined) with one or more <strong>morphological features</strong> to create a surface form. Here are some examples:</p>
+<table>
+<thead>
+<tr>
+<th>Context</th>
+<th>Surface</th>
+<th>Lemma</th>
+<th>POS</th>
+<th>Morphological Features</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>I was reading the paper</td>
+<td>reading</td>
+<td>read</td>
+<td><code>VERB</code></td>
+<td><code>VerbForm=Ger</code></td>
+</tr>
+<tr>
+<td>I don't watch the news, I read the paper</td>
+<td>read</td>
+<td>read</td>
+<td><code>VERB</code></td>
+<td><code>VerbForm=Fin</code>, <code>Mood=Ind</code>, <code>Tense=Pres</code></td>
+</tr>
+<tr>
+<td>I read the paper yesterday</td>
+<td>read</td>
+<td>read</td>
+<td><code>VERB</code></td>
+<td><code>VerbForm=Fin</code>, <code>Mood=Ind</code>, <code>Tense=Past</code></td>
+</tr>
+</tbody>
+</table>
+<p>Morphological features are stored in the <code>MorphAnalysis</code> under <code>Token.morph</code>, which allows you to access individual morphological features.</p>
+<blockquote>
+<h4 id="section-11">📝 Things to try</h4>
+<ol>
+<li>Change "I" to "She". You should see that the morphological features change and express that it's a pronoun in the third person.</li>
+<li>Inspect <code>token.morph</code> for the other tokens.</li>
+</ol>
+</blockquote>
+<pre><code>import spacy
+
+nlp = spacy.load("en_core_web_sm")
+print("Pipeline:", nlp.pipe_names)
+doc = nlp("I was reading the paper.")
+token = doc[0]  # 'I'
+print(token.morph)  # 'Case=Nom|Number=Sing|Person=1|PronType=Prs'
+print(token.morph.get("PronType"))  # ['Prs']</code></pre>
+<h3 id="section-12">Statistical morphology</h3>
+<p>spaCy's statistical <code>Morphologizer</code> component assigns the morphological features and coarse-grained part-of-speech tags as <code>Token.morph</code> and <code>Token.pos</code>.</p>
+<pre><code>import spacy
+
+nlp = spacy.load("de_core_news_sm")
+doc = nlp("Wo bist du?") # English: 'Where are you?'
+print(doc[2].morph)  # 'Case=Nom|Number=Sing|Person=2|PronType=Prs'
+print(doc[2].pos_) # 'PRON'</code></pre>
+<h3 id="section-13">Rule-based morphology</h3>
+<p>For languages with relatively simple morphological systems like English, spaCy can assign morphological features through a rule-based approach, which uses the <strong>token text</strong> and <strong>fine-grained part-of-speech tags</strong> to produce coarse-grained part-of-speech tags and morphological features.</p>
+<ol>
+<li>The part-of-speech tagger assigns each token a <strong>fine-grained part-of-speech tag</strong>. In the API, these tags are known as <code>Token.tag</code>. They express the part-of-speech (e.g. verb) and some amount of morphological information, e.g. that the verb is past tense (e.g. <code>VBD</code> for a past tense verb in the Penn Treebank) .</li>
+<li>For words whose coarse-grained POS is not set by a prior process, a mapping table maps the fine-grained tags to a coarse-grained POS tags and morphological features.</li>
+</ol>
+<pre><code>import spacy
+
+nlp = spacy.load("en_core_web_sm")
+doc = nlp("Where are you?")
+print(doc[2].morph)  # 'Case=Nom|Person=2|PronType=Prs'
+print(doc[2].pos_)  # 'PRON'</code></pre>
+<h2 id="section-14">Named Entity Recognition</h2>
+<p>spaCy features an extremely fast statistical entity recognition system, that assigns labels to contiguous spans of tokens. The default trained pipelines can identify a variety of named and numeric entities, including companies, locations, organizations and products. You can add arbitrary classes to the entity recognition system, and update the model with new examples.</p>
+<h3 id="section-15">Named Entity Recognition 101</h3>
+<h3 id="section-16">Accessing entity annotations and labels</h3>
+<p>The standard way to access entity annotations is the <code>doc.ents</code> property, which produces a sequence of <code>Span</code> objects. The entity type is accessible either as a hash value or as a string, using the attributes <code>ent.label</code> and <code>ent.label_</code>. The <code>Span</code> object acts as a sequence of tokens, so you can iterate over the entity or index into it. You can also get the text form of the whole entity, as though it were a single token.</p>
+<p>You can also access token entity annotations using the <code>token.ent_iob</code> and <code>token.ent_type</code> attributes. <code>token.ent_iob</code> indicates whether an entity starts, continues or ends on the tag. If no entity type is set on a token, it will return an empty string.</p>
+<blockquote>
+<h4 id="section-17">IOB Scheme</h4>
+<ul>
+<li><code>I</code> – Token is <strong>inside</strong> an entity.</li>
+<li><code>O</code> – Token is <strong>outside</strong> an entity.</li>
+<li><code>B</code> – Token is the <strong>beginning</strong> of an entity.</li>
+</ul>
+<h4 id="section-18">BILUO Scheme</h4>
+<ul>
+<li><code>B</code> – Token is the <strong>beginning</strong> of a multi-token entity.</li>
+<li><code>I</code> – Token is <strong>inside</strong> a multi-token entity.</li>
+<li><code>L</code> – Token is the <strong>last</strong> token of a multi-token entity.</li>
+<li><code>U</code> – Token is a single-token <strong>unit</strong> entity.</li>
+<li><code>O</code> – Token is <strong>outside</strong> an entity.</li>
+</ul>
+</blockquote>
+<pre><code>import spacy
+</code></pre>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/explosion/spaCy/blob/a83cdd39f99fc405838029e3311890c24c5cd095/website/docs/usage/spacy-101.mdx">https://github.com/explosion/spaCy/blob/a83cdd39f99fc405838029e3311890c24c5cd095/website/docs/usage/spacy-101.mdx</a></li><li><a href="https://github.com/explosion/spaCy/blob/a83cdd39f99fc405838029e3311890c24c5cd095/website/docs/usage/linguistic-features.mdx">https://github.com/explosion/spaCy/blob/a83cdd39f99fc405838029e3311890c24c5cd095/website/docs/usage/linguistic-features.mdx</a></li></ul></footer></body></html>

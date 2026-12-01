@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>rank-bm25 — documentation excerpts</title></head><body><article><h1>rank-bm25 — documentation excerpts</h1><h2 id="section-1">Usage</h2>
+<p>For this example we'll be using the <code>BM25Okapi</code> algorithm, but the others are used in pretty much the same way.</p>
+<h3 id="section-2">Initalizing</h3>
+<p>First thing to do is create an instance of the BM25 class, which reads in a corpus of text and does some indexing on it:</p>
+<pre><code>from rank_bm25 import BM25Okapi
+
+corpus = [
+    "Hello there good man!",
+    "It is quite windy in London",
+    "How is the weather today?"
+]
+
+tokenized_corpus = [doc.split(" ") for doc in corpus]
+
+bm25 = BM25Okapi(tokenized_corpus)
+# &lt;rank_bm25.BM25Okapi at 0x1047881d0&gt;</code></pre>
+<p>Note that this package doesn't do any text preprocessing. If you want to do things like lowercasing, stopword removal, stemming, etc, you need to do it yourself.</p>
+<p>The only requirements is that the class receives a list of lists of strings, which are the document tokens.</p>
+<h3 id="section-3">Ranking of documents</h3>
+<p>Now that we've created our document indexes, we can give it queries and see which documents are the most relevant:</p>
+<pre><code>query = "windy London"
+tokenized_query = query.split(" ")
+
+doc_scores = bm25.get_scores(tokenized_query)
+# array([0.        , 0.93729472, 0.        ])</code></pre>
+<p>Good to note that we also need to tokenize our query, and apply the same preprocessing steps we did to the documents in order to have an apples-to-apples comparison</p>
+<p>Instead of getting the document scores, you can also just retrieve the best documents with</p>
+<pre><code>bm25.get_top_n(tokenized_query, corpus, n=1)
+# ['It is quite windy in London']</code></pre>
+<p>And that's pretty much it!</p>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/dorianbrown/rank_bm25/blob/47aa3ddf8dc1ebeb7ef4e65f2b4536af44594099/README.md">https://github.com/dorianbrown/rank_bm25/blob/47aa3ddf8dc1ebeb7ef4e65f2b4536af44594099/README.md</a></li></ul></footer></body></html>

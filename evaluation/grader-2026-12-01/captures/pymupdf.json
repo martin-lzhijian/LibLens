@@ -1,0 +1,139 @@
+{
+  "captures": [
+    {
+      "artifacts": [
+        {
+          "artifact": {
+            "sha256": "58507abfc136450eb45098033b790104e2b2af1064917d214163b81248be4410",
+            "size": 2455
+          },
+          "label": "response",
+          "media_type": "text/html",
+          "ordinal": 0,
+          "role": "response"
+        },
+        {
+          "artifact": {
+            "sha256": "58507abfc136450eb45098033b790104e2b2af1064917d214163b81248be4410",
+            "size": 2455
+          },
+          "label": "primary",
+          "media_type": "text/html",
+          "ordinal": 1,
+          "role": "rendered"
+        }
+      ],
+      "browser": {
+        "chromium_version": "156.0.8078.4",
+        "playwright_version": "1.64.0",
+        "response_representation": "chromium-decoded-body"
+      },
+      "diagnostics": [],
+      "final_url": "http://127.0.0.1:8765/pymupdf/index.html",
+      "headers": [
+        [
+          "content-length",
+          "2455"
+        ],
+        [
+          "content-type",
+          "text/html"
+        ]
+      ],
+      "id": "fc6108588db8b154163e88a0b3fa81a78352c74cd7a9e40156e04d9d6d422fc8",
+      "page_key": "guide",
+      "redirects": [],
+      "requested_url": "http://127.0.0.1:8765/pymupdf/index.html",
+      "retrieved_at": "2026-12-01T16:45:13.371000+00:00",
+      "run_id": "9c2bc1e0-23c6-46f0-88d1-bc6adee1e1ea",
+      "status": 200
+    }
+  ],
+  "evidence": [
+    {
+      "artifact": {
+        "sha256": "16ceb5ee3e0dc13aa9adf31a3ebbe45a1d965b8c2b9f72eaf84e5911e140ed95",
+        "size": 23
+      },
+      "label": "http://127.0.0.1:8765/robots.txt",
+      "media_type": "text/plain",
+      "ordinal": 0,
+      "role": "robots"
+    },
+    {
+      "artifact": {
+        "sha256": "64cd86a2b704108091053de9379b9815a7d9ab554bbf9e1d061c7f4e0bebe8fd",
+        "size": 179
+      },
+      "label": "http://127.0.0.1:8765/robots.txt#http-evidence",
+      "media_type": "application/json",
+      "ordinal": 1,
+      "role": "robots"
+    }
+  ],
+  "failures": [],
+  "finished_at": "2026-12-01T16:45:13.394964+00:00",
+  "run_id": "9c2bc1e0-23c6-46f0-88d1-bc6adee1e1ea",
+  "schema_version": 1,
+  "spec": {
+    "capture": {
+      "locale": "en-US",
+      "max_attempts": 1,
+      "max_retry_after_seconds": 30.0,
+      "navigation_timeout_ms": 30000,
+      "request_interval_seconds": 0.0,
+      "timezone": "UTC",
+      "user_agent": "LibLens offline grader edition",
+      "viewport_height": 1000,
+      "viewport_width": 1440
+    },
+    "library": {
+      "attribution": "Original example written for this LibLens grader edition.",
+      "capability_tags": [
+        "pdf",
+        "document-opening",
+        "text-extraction",
+        "table-extraction",
+        "page-rendering"
+      ],
+      "category": "Document parsing and extraction",
+      "description": "Read text from PDFs, inspect detected tables and render a page or a selected region.",
+      "license_evidence": "Original example written for this LibLens grader edition. See source-inventory.json for exact inputs.",
+      "license_name": "Original LibLens grader material",
+      "license_url": "http://127.0.0.1:8765/pymupdf/index.html",
+      "name": "PyMuPDF",
+      "official_url": "http://127.0.0.1:8765/pymupdf/",
+      "package_name": "PyMuPDF",
+      "slug": "pymupdf",
+      "version": "grader-2026-12-01"
+    },
+    "pages": [
+      {
+        "allowed_redirect_urls": [],
+        "expect_code": false,
+        "expected_markers": [
+          "PyMuPDF"
+        ],
+        "interactions": [],
+        "key": "guide",
+        "path": "index.html",
+        "purpose": "Original example written for this LibLens grader edition."
+      }
+    ],
+    "profile": {
+      "article_selector": "article",
+      "name": "grader-local",
+      "readiness_timeout_ms": 20000,
+      "remove_selectors": [],
+      "resource_origins": [],
+      "resource_path_prefixes": []
+    },
+    "schema_version": 1,
+    "transform": {
+      "parser_version": "4.15.0",
+      "target_words": 260,
+      "version": "docs-v1"
+    }
+  },
+  "started_at": "2026-12-01T16:45:12.969619+00:00"
+}

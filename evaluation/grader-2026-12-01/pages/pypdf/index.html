@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>pypdf — documentation excerpts</title></head><body><article><h1>pypdf — documentation excerpts</h1><h2 id="section-1">Installation</h2>
+<p>There are several ways to install pypdf. The most common option is to use pip.</p>
+<h2 id="section-2">pip</h2>
+<p>pypdf requires Python 3.10+ to run.</p>
+<p>Typically, Python comes with <code>pip</code>, a package installer. Using it, you can install pypdf:</p>
+<pre><code>pip install pypdf</code></pre>
+<p>If you are not a superuser (a system administrator / root), you can also just install pypdf for your current user:</p>
+<pre><code>pip install --user pypdf</code></pre>
+<h3 id="section-3">Optional dependencies</h3>
+<p>pypdf tries to be as self-contained as possible, but for some tasks, the amount of work to properly maintain the code would be too high. This is especially the case for cryptography and image formats.</p>
+<p>If you simply want to install all optional dependencies, run:</p>
+<pre><code>pip install pypdf[full]</code></pre>
+<p>Alternatively, you can install just some:</p>
+<p>If you plan to use pypdf for encrypting or decrypting PDFs that use AES, you will need to install some extra dependencies. Encryption using RC4 is supported using the regular installation.</p>
+<pre><code>pip install pypdf[crypto]</code></pre>
+<p>If you plan to use image extraction, you need Pillow:</p>
+<pre><code>pip install pypdf[image]</code></pre>
+<p>For JBIG2 support, you need to install a global OS-level package as well: <code>jbig2dec</code> The installation procedure depends on our operating system. For Ubuntu, use the following, for example:</p>
+<pre><code>sudo apt-get install jbig2dec</code></pre>
+<h2 id="section-4">Extract Text from a PDF</h2>
+<p>You can extract text from a PDF:</p>
+<pre><code>pypdf_test_setup("user/extract-text", {
+    "test Orient.pdf": "../resources/test Orient.pdf",
+    "GeoBase_NHNC1_Data_Model_UML_EN.pdf": "../resources/GeoBase_NHNC1_Data_Model_UML_EN.pdf",
+    "superscript-pdftex.pdf": "../resources/superscript-pdftex.pdf",
+})</code></pre>
+<pre><code>from pypdf import PdfReader
+
+reader = PdfReader("test Orient.pdf")
+page = reader.pages[0]
+print(page.extract_text())
+
+# extract only text oriented up
+print(page.extract_text(0))
+
+# extract text oriented up and turned left
+print(page.extract_text((0, 90)))
+
+# extract text in a fixed width format that closely adheres to the rendered
+# layout in the source pdf
+print(page.extract_text(extraction_mode="layout"))
+
+# extract text preserving horizontal positioning without excess vertical
+# whitespace (removes blank and "whitespace only" lines)
+print(page.extract_text(extraction_mode="layout", layout_mode_space_vertically=False))
+
+# adjust horizontal spacing
+print(page.extract_text(extraction_mode="layout", layout_mode_scale_weight=1.0))
+
+# exclude (default) or include (as shown below) text rotated w.r.t. the page
+print(page.extract_text(extraction_mode="layout", layout_mode_strip_rotated=False))</code></pre>
+<h3 id="section-5">Example 1: Ignore header and footer</h3>
+<p>The following example reads the text of page four of this PDF document, but ignores the header (y &gt; 720) and footer (y &lt; 50). In this file we also need to include new line characters (y == 0).</p>
+<pre><code>from pypdf import PdfReader, mult
+
+reader = PdfReader("GeoBase_NHNC1_Data_Model_UML_EN.pdf")
+page = reader.pages[3]
+
+parts = []
+
+
+def visitor_body(text, cm, tm, font_dict, font_size):
+    txt2user = mult(tm, cm)
+    y = txt2user[5]
+    if 50 &lt; y &lt; 720 or y == 0:
+        parts.append(text)
+
+
+page.extract_text(visitor_text=visitor_body)
+text_body = "".join(parts)
+
+print(text_body)</code></pre>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/py-pdf/pypdf/blob/865bfd1228641fd83dd70048be887071a466f7bb/docs/user/installation.md">https://github.com/py-pdf/pypdf/blob/865bfd1228641fd83dd70048be887071a466f7bb/docs/user/installation.md</a></li><li><a href="https://github.com/py-pdf/pypdf/blob/865bfd1228641fd83dd70048be887071a466f7bb/docs/user/extract-text.md">https://github.com/py-pdf/pypdf/blob/865bfd1228641fd83dd70048be887071a466f7bb/docs/user/extract-text.md</a></li></ul></footer></body></html>

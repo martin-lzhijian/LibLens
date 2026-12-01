@@ -1,0 +1,108 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>regex — documentation excerpts</title></head><body><article><h1>regex — documentation excerpts</h1><h2 id="section-1">Multithreading</h2>
+<p>The regex module releases the GIL during matching on instances of the built-in (immutable) string classes, enabling other Python threads to run concurrently. It is also possible to force the regex module to release the GIL during matching by calling the matching methods with the keyword argument <code>concurrent=True</code>. The behaviour is undefined if the string changes during matching, so use it <em>only</em> when it is guaranteed that that won't happen.</p>
+<h2 id="section-2">Unicode</h2>
+<p>This module supports Unicode 18.0.0. Full Unicode case-folding is supported. The relevant Unicode definitions are at https://www.unicode.org/Public/18.0.0/ and https://www.unicode.org/reports/tr29/.</p>
+<h2 id="section-3">Flags</h2>
+<p>There are 2 kinds of flag: scoped and global. Scoped flags can apply to only part of a pattern and can be turned on or off; global flags apply to the entire pattern and can only be turned on.</p>
+<p>The scoped flags are: <code>ASCII (?a)</code>, <code>FULLCASE (?f)</code>, <code>IGNORECASE (?i)</code>, <code>LOCALE (?L)</code>, <code>MULTILINE (?m)</code>, <code>DOTALL (?s)</code>, <code>UNICODE (?u)</code>, <code>VERBOSE (?x)</code>, <code>WORD (?w)</code>.</p>
+<p>The global flags are: <code>BESTMATCH (?b)</code>, <code>ENHANCEMATCH (?e)</code>, <code>POSIX (?p)</code>, <code>REVERSE (?r)</code>, <code>VERSION0 (?V0)</code>, <code>VERSION1 (?V1)</code>.</p>
+<p>If neither the <code>ASCII</code>, <code>LOCALE</code> nor <code>UNICODE</code> flag is specified, it will default to <code>UNICODE</code> if the regex pattern is a Unicode string and <code>ASCII</code> if it's a bytestring.</p>
+<p>The <code>ENHANCEMATCH</code> flag makes fuzzy matching attempt to improve the fit of the next match that it finds.</p>
+<p>The <code>BESTMATCH</code> flag makes fuzzy matching search for the best match instead of the next match.</p>
+<h2 id="section-4">Old vs new behaviour</h2>
+<p>In order to be compatible with the re module, this module has 2 behaviours:</p>
+<ul>
+<li><p><strong>Version 0</strong> behaviour (old behaviour, compatible with the re module):</p>
+<p>Please note that the re module's behaviour may change over time, and I'll endeavour to match that behaviour in version 0.</p>
+<ul>
+<li>Indicated by the <code>VERSION0</code> flag.</li>
+<li>Zero-width matches are not handled correctly in the re module before Python 3.7. The behaviour in those earlier versions is:
+<ul>
+<li><code>.split</code> won't split a string at a zero-width match.</li>
+<li><code>.sub</code> will advance by one character after a zero-width match.</li>
+</ul></li>
+<li>Inline flags apply to the entire pattern, and they can't be turned off.</li>
+<li>Only simple sets are supported.</li>
+<li>Case-insensitive matches in Unicode use simple case-folding by default.</li>
+</ul></li>
+<li><p><strong>Version 1</strong> behaviour (new behaviour, possibly different from the re module):</p>
+<ul>
+<li>Indicated by the <code>VERSION1</code> flag.</li>
+<li>Zero-width matches are handled correctly.</li>
+<li>Inline flags apply to the end of the group or pattern, and they can be turned off.</li>
+<li>Nested sets and set operations are supported.</li>
+<li>Case-insensitive matches in Unicode use full case-folding by default.</li>
+</ul></li>
+</ul>
+<p>If no version is specified, the regex module will default to <code>regex.DEFAULT_VERSION</code>.</p>
+<h2 id="section-5">Case-insensitive matches in Unicode</h2>
+<p>The regex module supports both simple and full case-folding for case-insensitive matches in Unicode. Use of full case-folding can be turned on using the <code>FULLCASE</code> flag. Please note that this flag affects how the <code>IGNORECASE</code> flag works; the <code>FULLCASE</code> flag itself does not turn on case-insensitive matching.</p>
+<p>Version 0 behaviour: the flag is off by default.</p>
+<p>Version 1 behaviour: the flag is on by default.</p>
+<h2 id="section-6">Nested sets and set operations</h2>
+<p>It's not possible to support both simple sets, as used in the re module, and nested sets at the same time because of a difference in the meaning of an unescaped <code>"["</code> in a set.</p>
+<p>For example, the pattern <code>[[a-z]--[aeiou]]</code> is treated in the version 0 behaviour (simple sets, compatible with the re module) as:</p>
+<ul>
+<li>Set containing "[" and the letters "a" to "z"</li>
+<li>Literal "--"</li>
+<li>Set containing letters "a", "e", "i", "o", "u"</li>
+<li>Literal "]"</li>
+</ul>
+<p>but in the version 1 behaviour (nested sets, enhanced behaviour) as:</p>
+<ul>
+<li>Set which is:
+<ul>
+<li>Set containing the letters "a" to "z"</li>
+</ul></li>
+<li>but excluding:
+<ul>
+<li>Set containing the letters "a", "e", "i", "o", "u"</li>
+</ul></li>
+</ul>
+<p>Version 0 behaviour: only simple sets are supported.</p>
+<p>Version 1 behaviour: nested sets and set operations are supported.</p>
+<h2 id="section-7">Approximate "fuzzy" matching (Hg issue 12, Hg issue 41, Hg issue 109)</h2>
+<p>Regex usually attempts an exact match, but sometimes an approximate, or "fuzzy", match is needed, for those cases where the text being searched may contain errors in the form of inserted, deleted or substituted characters.</p>
+<p>A fuzzy regex specifies which types of errors are permitted, and, optionally, either the minimum and maximum or only the maximum permitted number of each type. (You cannot specify only a minimum.)</p>
+<p>The 3 types of error are:</p>
+<ul>
+<li>Insertion, indicated by "i"</li>
+<li>Deletion, indicated by "d"</li>
+<li>Substitution, indicated by "s"</li>
+</ul>
+<p>In addition, "e" indicates any type of error.</p>
+<p>The fuzziness of a regex item is specified between "{" and "}" after the item.</p>
+<p>Examples:</p>
+<ul>
+<li><code>foo</code> match "foo" exactly</li>
+<li><code>(?:foo){i}</code> match "foo", permitting insertions</li>
+<li><code>(?:foo){d}</code> match "foo", permitting deletions</li>
+<li><code>(?:foo){s}</code> match "foo", permitting substitutions</li>
+<li><code>(?:foo){i,s}</code> match "foo", permitting insertions and substitutions</li>
+<li><code>(?:foo){e}</code> match "foo", permitting errors</li>
+</ul>
+<p>If a certain type of error is specified, then any type not specified will <strong>not</strong> be permitted.</p>
+<p>In the following examples I'll omit the item and write only the fuzziness:</p>
+<ul>
+<li><code>{d&lt;=3}</code> permit at most 3 deletions, but no other types</li>
+<li><code>{i&lt;=1,s&lt;=2}</code> permit at most 1 insertion and at most 2 substitutions, but no deletions</li>
+<li><code>{1&lt;=e&lt;=3}</code> permit at least 1 and at most 3 errors</li>
+<li><code>{i&lt;=2,d&lt;=2,e&lt;=3}</code> permit at most 2 insertions, at most 2 deletions, at most 3 errors in total, but no substitutions</li>
+</ul>
+<p>It's also possible to state the costs of each type of error and the maximum permitted total cost.</p>
+<p>Examples:</p>
+<ul>
+<li><code>{2i+2d+1s&lt;=4}</code> each insertion costs 2, each deletion costs 2, each substitution costs 1, the total cost must not exceed 4</li>
+<li><code>{i&lt;=1,d&lt;=1,s&lt;=1,2i+2d+1s&lt;=4}</code> at most 1 insertion, at most 1 deletion, at most 1 substitution; each insertion costs 2, each deletion costs 2, each substitution costs 1, the total cost must not exceed 4</li>
+</ul>
+<p>You can also use "&lt;" instead of "&lt;=" if you want an exclusive minimum or maximum.</p>
+<p>You can add a test to perform on a character that's substituted or inserted.</p>
+<p>Examples:</p>
+<ul>
+<li><code>{s&lt;=2:[a-z]}</code> at most 2 substitutions, which must be in the character set <code>[a-z]</code>.</li>
+</ul>
+<h2 id="section-8">'Overlapped' argument for regex.findall and regex.finditer</h2>
+<p><code>regex.findall</code> and <code>regex.finditer</code> support an 'overlapped' flag which permits overlapped matches.</p>
+<h2 id="section-9">Matching a single grapheme <code>\X</code></h2>
+<p>The grapheme matcher is supported. It conforms to the Unicode specification at <code>http://www.unicode.org/reports/tr29/</code>.</p>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/mrabarnett/mrab-regex/blob/b46373a2613d0195f6e360d08085b83628166231/README.rst">https://github.com/mrabarnett/mrab-regex/blob/b46373a2613d0195f6e360d08085b83628166231/README.rst</a></li></ul></footer></body></html>
