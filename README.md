@@ -4,6 +4,8 @@ LibLens searches Python library documentation by task and returns ranked librari
 
 Each collaborator can search local snapshot bundles without a shared cloud database.
 
+Read the [held-out evaluation results](evaluation/held-out-results.md) for the nDCG@10 and latency comparison across 33 queries, including how the relevance ratings were produced.
+
 ## Run the frozen 30-library grader demo
 
 The [December 1 grader ZIP](https://github.com/martin-lzhijian/LibLens/releases/download/grader-corpus-2026-12-01/liblens-grader-30-2026-12-01.zip) contains the frozen passages, local evidence pages, passage vectors, and pinned BGE model and tokenizer. All three search modes run offline after the one-time application install. This demo has its own snapshot selection. Use the matching original selection for the held-out evaluation.
