@@ -1,0 +1,257 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Pydantic — documentation excerpts</title></head><body><article><h1>Pydantic — documentation excerpts</h1><h2 id="section-1">Basic model usage</h2>
+<p>!!! note</p>
+<pre><code>Pydantic relies heavily on the existing Python typing constructs to define models. If you are not familiar with those, the following resources
+can be useful:
+
+* The [Type System Guides](https://typing.readthedocs.io/en/latest/guides/index.html)
+* The [mypy documentation](https://mypy.readthedocs.io/en/latest/)</code></pre>
+<pre><code>from pydantic import BaseModel, ConfigDict
+
+
+class User(BaseModel):
+    id: int
+    name: str = 'Jane Doe'
+
+    model_config = ConfigDict(str_max_length=10)  # (1)!</code></pre>
+<ol>
+<li>Pydantic models support a variety of configuration values (see [here][pydantic.ConfigDict] for the available configuration values).</li>
+</ol>
+<p>In this example, <code>User</code> is a model with two fields:</p>
+<ul>
+<li><code>id</code>, which is an integer (defined using the [<code>int</code>][] type) and is required</li>
+<li><code>name</code>, which is a string (defined using the [<code>str</code>][] type) and is not required (it has a default value).</li>
+</ul>
+<p>The documentation on types expands on the supported types.</p>
+<p>Fields can be customized in a number of ways using the [<code>Field()</code>][pydantic.Field] function. See the documentation on fields for more information.</p>
+<p>The model can then be instantiated:</p>
+<pre><code>user = User(id='123')</code></pre>
+<p><code>user</code> is an instance of <code>User</code>. Initialization of the object will perform all parsing and validation. If no [<code>ValidationError</code>][pydantic_core.ValidationError] exception is raised, you know the resulting model instance is valid.</p>
+<p>Fields of a model can be accessed as normal attributes of the <code>user</code> object:</p>
+<pre><code>assert user.name == 'Jane Doe'  # (1)!
+assert user.id == 123  # (2)!
+assert isinstance(user.id, int)</code></pre>
+<ol>
+<li><code>name</code> wasn't set when <code>user</code> was initialized, so the default value was used. The [<code>model_fields_set</code>][pydantic.BaseModel.model_fields_set] attribute can be inspected to check the field names explicitly set during instantiation.</li>
+<li>Note that the string <code>'123'</code> was coerced to an integer and its value is <code>123</code>. More details on Pydantic's coercion logic can be found in the data conversion section.</li>
+</ol>
+<p>The model instance can be serialized using the [<code>model_dump()</code>][pydantic.BaseModel.model_dump] method:</p>
+<pre><code>assert user.model_dump() == {'id': 123, 'name': 'Jane Doe'}</code></pre>
+<p>Calling [dict][] on the instance will also provide a dictionary, but nested fields will not be recursively converted into dictionaries. [<code>model_dump()</code>][pydantic.BaseModel.model_dump] also provides numerous arguments to customize the serialization result.</p>
+<p>By default, models are mutable and field values can be changed through attribute assignment:</p>
+<pre><code>user.id = 321
+assert user.id == 321</code></pre>
+<p>!!! warning When defining your models, watch out for naming collisions between your field name and its type annotation.</p>
+<pre><code>For example, the following will not behave as expected and would yield a validation error:
+
+```python {test="skip" lint="skip" upgrade="skip"}
+from typing import Optional
+
+from pydantic import BaseModel
+
+
+class Boo(BaseModel):
+    int: Optional[int] = None
+
+
+m = Boo(int=123)  # Will fail to validate.
+```
+
+Because of how Python evaluates [annotated assignment statements][annassign], the statement is equivalent to `int: None = None`, thus
+leading to a validation error.</code></pre>
+<h3 id="section-2">Model methods and properties</h3>
+<p>The example above only shows the tip of the iceberg of what models can do. Model classes possess the following methods and attributes:</p>
+<ul>
+<li>[<code>model_validate()</code>][pydantic.main.BaseModel.model_validate]: Validates the given object against the Pydantic model. See Validating data.</li>
+<li>[<code>model_validate_json()</code>][pydantic.main.BaseModel.model_validate_json]: Validates the given JSON data against the Pydantic model. See Validating data.</li>
+<li>[<code>model_construct()</code>][pydantic.main.BaseModel.model_construct]: Creates models without running validation. See Creating models without validation.</li>
+<li>[<code>model_dump()</code>][pydantic.main.BaseModel.model_dump]: Returns a dictionary of the model's fields and values. See Serialization.</li>
+<li>[<code>model_dump_json()</code>][pydantic.main.BaseModel.model_dump_json]: Returns a JSON string representation of [<code>model_dump()</code>][pydantic.main.BaseModel.model_dump]. See Serialization.</li>
+<li>[<code>model_copy()</code>][pydantic.main.BaseModel.model_copy]: Returns a copy (by default, shallow copy) of the model. See Model copy.</li>
+<li>[<code>model_json_schema()</code>][pydantic.main.BaseModel.model_json_schema]: Returns a jsonable dictionary representing the model's JSON Schema. See JSON Schema.</li>
+<li>[<code>model_fields</code>][pydantic.main.BaseModel.model_fields]: A mapping between field names and their definitions ([<code>FieldInfo</code>][pydantic.fields.FieldInfo] instances).</li>
+<li>[<code>model_computed_fields</code>][pydantic.main.BaseModel.model_computed_fields]: A mapping between computed field names and their definitions ([<code>ComputedFieldInfo</code>][pydantic.fields.ComputedFieldInfo] instances).</li>
+<li>[<code>model_parametrized_name()</code>][pydantic.main.BaseModel.model_parametrized_name]: Computes the class name for parametrizations of generic classes.</li>
+<li>[<code>model_post_init()</code>][pydantic.main.BaseModel.model_post_init]: Performs additional actions after the model is instantiated and all field validators are applied.</li>
+<li>[<code>model_rebuild()</code>][pydantic.main.BaseModel.model_rebuild]: Rebuilds the model schema, which also supports building recursive generic models. See Rebuilding model schema.</li>
+</ul>
+<p>Model instances possess the following attributes:</p>
+<ul>
+<li>[<code>model_extra</code>][pydantic.main.BaseModel.model_extra]: The extra fields set during validation.</li>
+<li>[<code>model_fields_set</code>][pydantic.main.BaseModel.model_fields_set]: The set of fields which were explicitly provided when the model was initialized.</li>
+</ul>
+<p>!!! note See the API documentation of [<code>BaseModel</code>][pydantic.main.BaseModel] for the class definition including a full list of methods and attributes.</p>
+<h2 id="section-3">Data conversion</h2>
+<p>Pydantic may cast input data to force it to conform to model field types, and in some cases this may result in a loss of information. For example:</p>
+<pre><code>from pydantic import BaseModel
+
+
+class Model(BaseModel):
+    a: int
+    b: float
+    c: str
+
+
+print(Model(a=3.000, b='2.72', c=b'binary data').model_dump())
+#&gt; {'a': 3, 'b': 2.72, 'c': 'binary data'}</code></pre>
+<p>This is a deliberate decision of Pydantic, and is frequently the most useful approach. See this issue for a longer discussion on the subject.</p>
+<p>Nevertheless, Pydantic provides a strict mode, where no data conversion is performed. Values must be of the same type as the declared field type.</p>
+<p>This is also the case for collections. In most cases, you shouldn't make use of abstract container classes and just use a concrete type, such as [<code>list</code>][]:</p>
+<pre><code>from pydantic import BaseModel
+
+
+class Model(BaseModel):
+    items: list[int]  # (1)!
+
+
+print(Model(items=(1, 2, 3)))
+#&gt; items=[1, 2, 3]</code></pre>
+<ol>
+<li>In this case, you might be tempted to use the abstract [<code>Sequence</code>][collections.abc.Sequence] type to allow both lists and tuples. But Pydantic takes care of converting the tuple input to a list, so in most cases this isn't necessary.</li>
+</ol>
+<p>Besides, using these abstract types can also lead to poor validation performance, and in general using concrete container types will avoid unnecessary checks.</p>
+<p>{#extra-fields}</p>
+<h2 id="section-4">Extra data</h2>
+<p>By default, Pydantic models <strong>won't error when you provide extra data</strong>, and these values will simply be ignored:</p>
+<pre><code>from pydantic import BaseModel
+
+
+class Model(BaseModel):
+    x: int
+
+
+m = Model(x=1, y='a')
+assert m.model_dump() == {'x': 1}</code></pre>
+<p>The [<code>extra</code>][pydantic.ConfigDict.extra] configuration value can be used to control this behavior:</p>
+<pre><code>from pydantic import BaseModel, ConfigDict
+
+
+class Model(BaseModel):
+    x: int
+
+    model_config = ConfigDict(extra='allow')
+
+
+m = Model(x=1, y='a')  # (1)!
+assert m.model_dump() == {'x': 1, 'y': 'a'}
+assert m.__pydantic_extra__ == {'y': 'a'}</code></pre>
+<ol>
+<li>If [<code>extra</code>][pydantic.ConfigDict.extra] was set to <code>'forbid'</code>, this would fail.</li>
+</ol>
+<p>The configuration can take three values:</p>
+<ul>
+<li><code>'ignore'</code>: Providing extra data is ignored (the default).</li>
+<li><code>'forbid'</code>: Providing extra data is not permitted.</li>
+<li><code>'allow'</code>: Providing extra data is allowed and stored in the <code>__pydantic_extra__</code> dictionary attribute. The <code>__pydantic_extra__</code> can explicitly be annotated to provide validation for extra fields.</li>
+</ul>
+<p>The validation methods (e.g. [<code>model_validate()</code>][pydantic.main.BaseModel.model_validate]) have an optional <code>extra</code> argument that will override the <code>extra</code> configuration value of the model for that validation call.</p>
+<p>Any key that isn't used to populate a field is considered extra data. This includes keys matching an alias of a field that ended up not being used, because an alias with a higher priority was provided:</p>
+<pre><code>from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+
+
+class User(BaseModel):
+    model_config = ConfigDict(extra='allow')
+
+    name: str = Field(validation_alias=AliasChoices('first_name', 'fname'))
+
+
+user = User.model_validate({'fname': 'J', 'first_name': 'John'})
+print(user.name)
+#&gt; John
+print(user.__pydantic_extra__)
+#&gt; {'fname': 'J'}</code></pre>
+<p>Extra data is validated after all the fields (see field ordering).</p>
+<p>Pydantic dataclasses also support extra data (see the dataclass configuration section).</p>
+<p>For more details, refer to the [<code>extra</code>][pydantic.ConfigDict.extra] API documentation.</p>
+<h2 id="section-5">Nested models</h2>
+<p>More complex hierarchical data structures can be defined using models themselves as types in annotations.</p>
+<pre><code>from pydantic import BaseModel
+
+
+class Foo(BaseModel):
+    count: int
+    size: float | None = None
+
+
+class Bar(BaseModel):
+    apple: str = 'x'
+    banana: str = 'y'
+
+
+class Spam(BaseModel):
+    foo: Foo
+    bars: list[Bar]
+
+
+m = Spam(foo={'count': 4}, bars=[{'apple': 'x1'}, {'apple': 'x2'}])
+print(m)
+"""
+foo=Foo(count=4, size=None) bars=[Bar(apple='x1', banana='y'), Bar(apple='x2', banana='y')]
+"""
+print(m.model_dump())
+"""
+{
+    'foo': {'count': 4, 'size': None},
+    'bars': [{'apple': 'x1', 'banana': 'y'}, {'apple': 'x2', 'banana': 'y'}],
+}
+"""</code></pre>
+<h2 id="section-6">Validating data</h2>
+<p>Pydantic can validate data in three different modes: <em>Python</em>, <em>JSON</em> and <em>strings</em>.</p>
+<p>The <em>Python</em> mode gets used when using:</p>
+<ul>
+<li>The <code>__init__()</code> model constructor. Field values must be provided using keyword arguments.</li>
+<li>[<code>model_validate()</code>][pydantic.main.BaseModel.model_validate]: data can be provided either as a dictionary, or as a model instance (by default, instances are assumed to be valid; see the [<code>revalidate_instances</code>][pydantic.ConfigDict.revalidate_instances] setting). Arbitrary objects can also be provided if explicitly enabled.</li>
+</ul>
+<p>The <em>JSON</em> and <em>strings</em> modes can be used with dedicated methods:</p>
+<ul>
+<li>[<code>model_validate_json()</code>][pydantic.main.BaseModel.model_validate_json]: data is validated as a JSON string or <code>bytes</code> object. If your incoming data is a JSON payload, this is generally considered faster (instead of manually parsing the data as a dictionary). Learn more about JSON parsing in the JSON documentation.</li>
+<li>[<code>model_validate_strings()</code>][pydantic.main.BaseModel.model_validate_strings]: data is validated as a dictionary (can be nested) with string keys and values and validates the data in JSON mode so that said strings can be coerced into the correct types.</li>
+</ul>
+<p>Compared to using the model constructor, it is possible to control several validation parameters when using the <code>model_validate_*()</code> methods (strictness, extra data, validation context, etc.).</p>
+<p>!!! note Depending on the types and model configuration involved, the <em>Python</em> and <em>JSON</em> modes may have different validation behavior (e.g. with strictness). If you have data coming from a non-JSON source, but want the same validation behavior and errors you'd get from the <em>JSON</em> mode, our recommendation for now is to either dump your data to JSON (e.g. using [<code>json.dumps()</code>][json.dumps]), or use [<code>model_validate_strings()</code>][pydantic.main.BaseModel.model_validate_strings] if the data takes the form of a (potentially nested) dictionary with string keys and values. Progress for this feature can be tracked in this issue.</p>
+<pre><code>from datetime import datetime
+
+from pydantic import BaseModel, ValidationError
+
+
+class User(BaseModel):
+    id: int
+    name: str = 'John Doe'
+    signup_ts: datetime | None = None
+
+
+m = User.model_validate({'id': 123, 'name': 'James'})
+print(m)
+#&gt; id=123 name='James' signup_ts=None
+
+try:
+    m = User.model_validate_json('{"id": 123, "name": 123}')
+except ValidationError as e:
+    print(e)
+    """
+    1 validation error for User
+    name
+      Input should be a valid string [type=string_type, input_value=123, input_type=int]
+    """
+
+m = User.model_validate_strings({'id': '123', 'name': 'James'})
+print(m)
+#&gt; id=123 name='James' signup_ts=None
+
+m = User.model_validate_strings(
+    {'id': '123', 'name': 'James', 'signup_ts': '2024-04-01T12:00:00'}
+)
+print(m)
+#&gt; id=123 name='James' signup_ts=datetime.datetime(2024, 4, 1, 12, 0)
+
+try:
+    m = User.model_validate_strings(
+        {'id': '123', 'name': 'James', 'signup_ts': '2024-04-01'}, strict=True
+    )
+except ValidationError as e:
+    print(e)
+    """
+    1 validation error for User
+    signup_ts
+      Input should be a valid datetime, invalid datetime separator, expected `T`, `t`, `_` or space [type=datetime_parsing, input_value='2024-04-01', input_type=str]
+    """</code></pre>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/pydantic/pydantic/blob/1cf2055e62c225057c7e1a3a81c3317c37c1b3e4/docs/concepts/models.md">https://github.com/pydantic/pydantic/blob/1cf2055e62c225057c7e1a3a81c3317c37c1b3e4/docs/concepts/models.md</a></li></ul></footer></body></html>

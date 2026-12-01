@@ -1,0 +1,161 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Beautiful Soup — documentation excerpts</title></head><body><article><h1>Beautiful Soup — documentation excerpts</h1><h2 id="section-1">Installing a parser</h2>
+<p>Beautiful Soup supports the HTML parser included in Python's standard library, but it also supports a number of third-party Python parsers. One is the lxml parser. Depending on your setup, you might install lxml with one of these commands:</p>
+<p><code>$ apt-get install python-lxml</code></p>
+<p><code>$ easy_install lxml</code></p>
+<p><code>$ pip install lxml</code></p>
+<p>Another alternative is the pure-Python html5lib parser, which parses HTML the way a web browser does. Depending on your setup, you might install html5lib with one of these commands:</p>
+<p><code>$ apt-get install python3-html5lib</code></p>
+<p><code>$ pip install html5lib</code></p>
+<p>This table summarizes the advantages and disadvantages of each parser library:</p>
+<table>
+<tbody>
+<tr>
+<td>Parser</td>
+<td>Typical usage</td>
+<td>Advantages</td>
+<td>Disadvantages</td>
+</tr>
+<tr>
+<td>Python's html.parser</td>
+<td><code>BeautifulSoup(markup, "html.parser")</code></td>
+<td><ul>
+<li>Batteries included</li>
+<li>Decent speed</li>
+</ul></td>
+<td><ul>
+<li>Not as fast as lxml, less lenient than html5lib.</li>
+</ul></td>
+</tr>
+<tr>
+<td>lxml's HTML parser</td>
+<td><code>BeautifulSoup(markup, "lxml")</code></td>
+<td><ul>
+<li>Very fast</li>
+</ul></td>
+<td><ul>
+<li>External C dependency</li>
+</ul></td>
+</tr>
+<tr>
+<td>lxml's XML parser</td>
+<td><code>BeautifulSoup(markup, "lxml-xml")</code> <code>BeautifulSoup(markup, "xml")</code></td>
+<td><ul>
+<li>Very fast</li>
+<li>The only currently supported XML parser</li>
+</ul></td>
+<td><ul>
+<li>External C dependency</li>
+</ul></td>
+</tr>
+<tr>
+<td>html5lib</td>
+<td><code>BeautifulSoup(markup, "html5lib")</code></td>
+<td><ul>
+<li>Extremely lenient</li>
+<li>Parses pages the same way a web browser does</li>
+<li>Creates valid HTML5</li>
+</ul></td>
+<td><ul>
+<li>Very slow</li>
+<li>External Python dependency</li>
+</ul></td>
+</tr>
+</tbody>
+</table>
+<p>If you can, I recommend you install and use lxml for speed.</p>
+<p>Note that if a document is invalid, different parsers will generate different Beautiful Soup trees for it. See Differences between parsers for details.</p>
+<h2 id="section-2">Making the soup</h2>
+<p>To parse a document, pass it into the <code>BeautifulSoup</code> constructor. You can pass in a string or an open filehandle:</p>
+<pre><code>from bs4 import BeautifulSoup
+
+with open("index.html") as fp:
+    soup = BeautifulSoup(fp, 'html.parser')
+
+soup = BeautifulSoup("&lt;html&gt;a web page&lt;/html&gt;", 'html.parser')</code></pre>
+<p>First, the document is converted to Unicode, and HTML entities are converted to Unicode characters:</p>
+<pre><code>print(BeautifulSoup("&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;Sacr&amp;eacute; bleu!&lt;/body&gt;&lt;/html&gt;", "html.parser"))
+# &lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;Sacré bleu!&lt;/body&gt;&lt;/html&gt;</code></pre>
+<p>Beautiful Soup then parses the document using the best available parser. It will use an HTML parser unless you specifically tell it to use an XML parser. (See Parsing XML.)</p>
+<h2 id="section-3">Searching the tree</h2>
+<p>Beautiful Soup defines a lot of methods for searching the parse tree, but they're all very similar. I'm going to spend a lot of time explaining the two most popular methods: <code>find()</code> and <code>find_all()</code>. The other methods take almost exactly the same arguments, so I'll just cover them briefly.</p>
+<p>Once again, I'll be using the "three sisters" document as an example:</p>
+<pre><code>html_doc = """
+&lt;html&gt;&lt;head&gt;&lt;title&gt;The Dormouse's story&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;p class="title"&gt;&lt;b&gt;The Dormouse's story&lt;/b&gt;&lt;/p&gt;
+
+&lt;p class="story"&gt;Once upon a time there were three little sisters; and their names were
+&lt;a href="http://example.com/elsie" class="sister" id="link1"&gt;Elsie&lt;/a&gt;,
+&lt;a href="http://example.com/lacie" class="sister" id="link2"&gt;Lacie&lt;/a&gt; and
+&lt;a href="http://example.com/tillie" class="sister" id="link3"&gt;Tillie&lt;/a&gt;;
+and they lived at the bottom of a well.&lt;/p&gt;
+
+&lt;p class="story"&gt;...&lt;/p&gt;
+"""
+
+from bs4 import BeautifulSoup
+soup = BeautifulSoup(html_doc, 'html.parser')</code></pre>
+<p>By passing in a filter to a method like <code>find_all()</code>, you can zoom in on the parts of the document you're interested in.</p>
+<h2 id="section-4">Kinds of filters</h2>
+<p>Before talking in detail about <code>find_all()</code> and similar methods, I want to show examples of different filters you can pass into these methods. These filters show up again and again, throughout the search API. You can use them to filter based on a tag's name, on its attributes, on the text of a string, or on some combination of these.</p>
+<h3 id="section-5">A string</h3>
+<p>The simplest filter is a string. Pass a string to a search method and Beautiful Soup will perform a tag-name match against that exact string. This code finds all the &lt;b&gt; tags in the document:</p>
+<pre><code>soup.find_all('b')
+# [&lt;b&gt;The Dormouse's story&lt;/b&gt;]</code></pre>
+<p>If you pass in a byte string, Beautiful Soup will assume the string is encoded as UTF-8. You can avoid this by passing in a Unicode string instead.</p>
+<h3 id="section-6">A regular expression</h3>
+<p>If you pass in a regular expression object, Beautiful Soup will filter against that regular expression using its <code>search()</code> method. This code finds all the tags whose names start with the letter "b"; in this case, the &lt;body&gt; tag and the &lt;b&gt; tag:</p>
+<pre><code>import re
+for tag in soup.find_all(re.compile("^b")):
+    print(tag.name)
+# body
+# b</code></pre>
+<p>This code finds all the tags whose names contain the letter 't':</p>
+<pre><code>for tag in soup.find_all(re.compile("t")):
+    print(tag.name)
+# html
+# title</code></pre>
+<h3 id="section-7"><code>True</code></h3>
+<p>The value <code>True</code> matches every tag it can. This code finds <em>all</em> the tags in the document, but none of the text strings:</p>
+<pre><code>for tag in soup.find_all(True):
+    print(tag.name)
+# html
+# head
+# title
+# body
+# p
+# b
+# p
+# a
+# a
+# a
+# p</code></pre>
+<h2 id="section-8"><code>find_all()</code></h2>
+<p>Method signature: find_all(<code>name &lt;name&gt;</code>, <code>attrs &lt;attrs&gt;</code>, <code>recursive
+&lt;recursive&gt;</code>, <code>string &lt;string&gt;</code>, <code>limit &lt;limit&gt;</code>, <code>**kwargs &lt;kwargs&gt;</code>)</p>
+<p>The <code>find_all()</code> method looks through a tag's descendants and retrieves <em>all</em> descendants that match your filters. I gave several examples in Kinds of filters, but here are a few more:</p>
+<pre><code>soup.find_all("title")
+# [&lt;title&gt;The Dormouse's story&lt;/title&gt;]
+
+soup.find_all("p", "title")
+# [&lt;p class="title"&gt;&lt;b&gt;The Dormouse's story&lt;/b&gt;&lt;/p&gt;]
+
+soup.find_all("a")
+# [&lt;a class="sister" href="http://example.com/elsie" id="link1"&gt;Elsie&lt;/a&gt;,
+#  &lt;a class="sister" href="http://example.com/lacie" id="link2"&gt;Lacie&lt;/a&gt;,
+#  &lt;a class="sister" href="http://example.com/tillie" id="link3"&gt;Tillie&lt;/a&gt;]
+
+soup.find_all(id="link2")
+# [&lt;a class="sister" href="http://example.com/lacie" id="link2"&gt;Lacie&lt;/a&gt;]
+
+import re
+soup.find(string=re.compile("sisters"))
+# 'Once upon a time there were three little sisters; and their names were\n'</code></pre>
+<p>Some of these should look familiar, but others are new. What does it mean to pass in a value for <code>string</code>, or <code>id</code>? Why does <code>find_all("p", "title")</code> find a &lt;p&gt; tag with the CSS class "title"? Let's look at the arguments to <code>find_all()</code>.</p>
+<h2 id="section-9">The <code>name</code> argument</h2>
+<p>Pass in a value for <code>name</code> and you'll tell Beautiful Soup to only consider tags with certain names. Text strings will be ignored, as will tags whose names that don't match.</p>
+<p>This is the simplest usage:</p>
+<pre><code>soup.find_all("title")
+# [&lt;title&gt;The Dormouse's story&lt;/title&gt;]</code></pre>
+<p>Recall from Kinds of filters that the value to <code>name</code> can be a string, a regular expression, a list, a function, or the value True.</p>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://files.pythonhosted.org/packages/c3/b0/1c6a16426d389813b48d95e26898aff79abbde42ad353958ad95cc8c9b21/beautifulsoup4-4.14.3.tar.gz">https://files.pythonhosted.org/packages/c3/b0/1c6a16426d389813b48d95e26898aff79abbde42ad353958ad95cc8c9b21/beautifulsoup4-4.14.3.tar.gz</a></li></ul></footer></body></html>

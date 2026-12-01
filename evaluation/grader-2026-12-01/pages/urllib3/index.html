@@ -1,0 +1,178 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>urllib3 — documentation excerpts</title></head><body><article><h1>urllib3 — documentation excerpts</h1><h2 id="section-1">Making Requests</h2>
+<p>First things first, import the urllib3 module:</p>
+<pre><code>import urllib3</code></pre>
+<p>You'll need a <code>~poolmanager.PoolManager</code> instance to make requests. This object handles all of the details of connection pooling and thread safety so that you don't have to:</p>
+<pre><code>http = urllib3.PoolManager()</code></pre>
+<p>To make a request use <code>~urllib3.PoolManager.request</code>:</p>
+<pre><code>import urllib3
+
+# Creating a PoolManager instance for sending requests.
+http = urllib3.PoolManager()
+
+# Sending a GET request and getting back response as HTTPResponse object.
+resp = http.request("GET", "https://httpbin.org/robots.txt")
+
+# Print the returned data.
+print(resp.data)
+# b"User-agent: *\nDisallow: /deny\n"</code></pre>
+<p><code>request()</code> returns a <code>~response.HTTPResponse</code> object, the <code>response_content</code> section explains how to handle various responses.</p>
+<p>You can use <code>~urllib3.PoolManager.request</code> to make requests using any HTTP verb:</p>
+<pre><code>import urllib3
+
+http = urllib3.PoolManager()
+resp = http.request(
+    "POST",
+    "https://httpbin.org/post",
+    fields={"hello": "world"} #  Add custom form fields
+)
+
+print(resp.data)
+# b"{\n "form": {\n "hello": "world"\n  }, ... }</code></pre>
+<p>The <code>request_data</code> section covers sending other kinds of requests data, including JSON, files, and binary data.</p>
+<p>Note</p>
+<p>For quick scripts and experiments you can also use a top-level <code>urllib3.request()</code>. It uses a module-global <code>PoolManager</code> instance. Because of that, its side effects could be shared across dependencies relying on it. To avoid side effects, create a new <code>PoolManager</code> instance and use it instead. In addition, the method does not accept the low-level <code>**urlopen_kw</code> keyword arguments. System CA certificates are loaded on default.</p>
+<h2 id="section-2">Response Content</h2>
+<p>The <code>~response.HTTPResponse</code> object provides <code>~response.HTTPResponse.status</code>, <code>~response.HTTPResponse.data</code>, and <code>~response.HTTPResponse.headers</code> attributes:</p>
+<pre><code>import urllib3
+
+# Making the request (The request function returns HTTPResponse object)
+resp = urllib3.request("GET", "https://httpbin.org/ip")
+
+print(resp.status)
+# 200
+print(resp.data)
+# b"{\n  "origin": "104.232.115.37"\n}\n"
+print(resp.headers)
+# HTTPHeaderDict({"Content-Length": "32", ...})</code></pre>
+<h2 id="section-3">JSON Content</h2>
+<p>JSON content can be loaded by <code>~response.HTTPResponse.json</code> method of the response:</p>
+<pre><code>import urllib3
+
+resp = urllib3.request("GET", "https://httpbin.org/ip")
+
+print(resp.json())
+# {"origin": "127.0.0.1"}</code></pre>
+<p>Alternatively, Custom JSON libraries such as orjson can be used to encode data, retrieve data by decoding and deserializing the <code>~response.HTTPResponse.data</code> attribute of the response. When sending pre-encoded JSON with <code>body</code>, set the <code>Content-Type</code> header explicitly; urllib3 does not infer it from the bytes:</p>
+<pre><code>import orjson
+import urllib3
+
+encoded_data = orjson.dumps({"attribute": "value"})
+resp = urllib3.request(
+    "POST",
+    "https://httpbin.org/post",
+    body=encoded_data,
+    headers={"Content-Type": "application/json"},
+)
+
+print(orjson.loads(resp.data)["json"])
+# {'attribute': 'value'}</code></pre>
+<h2 id="section-4">Binary Content</h2>
+<p>The <code>~response.HTTPResponse.data</code> attribute of the response is always set to a byte string representing the response content:</p>
+<pre><code>import urllib3
+
+resp = urllib3.request("GET", "https://httpbin.org/bytes/8")
+
+print(resp.data)
+# b"\xaa\xa5H?\x95\xe9\x9b\x11"</code></pre>
+<p>Note</p>
+<p>For responses of large or unknown length, it's sometimes better to <code>stream &lt;stream&gt;</code> the response.</p>
+<h2 id="section-5">Using io Wrappers with Response Content</h2>
+<p>Sometimes you want to use <code>io.TextIOWrapper</code> or similar objects like a CSV reader directly with <code>~response.HTTPResponse</code> data. Making these two interfaces play nice together requires using the <code>~response.HTTPResponse.auto_close</code> attribute by setting it to <code>False</code>. By default HTTP responses are closed after reading all bytes, this disables that behavior:</p>
+<pre><code>import io
+import urllib3
+
+resp = urllib3.request("GET", "https://example.com", preload_content=False)
+resp.auto_close = False
+
+for line in io.TextIOWrapper(resp):
+    print(line)
+# &lt;!doctype html&gt;
+# &lt;html&gt;
+# &lt;head&gt;
+# ....
+# &lt;/body&gt;
+# &lt;/html&gt;</code></pre>
+<h2 id="section-6">Request Data</h2>
+<h2 id="section-7">Headers</h2>
+<p>You can specify headers as a dictionary in the <code>headers</code> argument in <code>~urllib3.PoolManager.request</code>:</p>
+<pre><code>import urllib3
+
+resp = urllib3.request(
+    "GET",
+    "https://httpbin.org/headers",
+    headers={
+        "X-Something": "value"
+    }
+)
+
+print(resp.json()["headers"])
+# {"X-Something": "value", ...}</code></pre>
+<p>Or you can use the <code>HTTPHeaderDict</code> class to create multi-valued HTTP headers:</p>
+<pre><code>import urllib3
+
+# Create an HTTPHeaderDict and add headers
+headers = urllib3.HTTPHeaderDict()
+headers.add("Accept", "application/json")
+headers.add("Accept", "text/plain")
+
+# Make the request using the headers
+resp = urllib3.request(
+    "GET",
+    "https://httpbin.org/headers",
+    headers=headers
+)
+
+print(resp.json()["headers"])
+# {"Accept": "application/json, text/plain", ...}</code></pre>
+<h2 id="section-8">Query Parameters</h2>
+<p>For <code>GET</code>, <code>HEAD</code>, and <code>DELETE</code> requests, you can simply pass the arguments as a dictionary in the <code>fields</code> argument to <code>~urllib3.PoolManager.request</code>:</p>
+<pre><code>import urllib3
+
+resp = urllib3.request(
+    "GET",
+    "https://httpbin.org/get",
+    fields={"arg": "value"}
+)
+
+print(resp.json()["args"])
+# {"arg": "value"}</code></pre>
+<p>For <code>POST</code> and <code>PUT</code> requests, you need to manually encode query parameters in the URL:</p>
+<pre><code>from urllib.parse import urlencode
+import urllib3
+
+# Encode the args into url grammar.
+encoded_args = urlencode({"arg": "value"})
+
+# Create a URL with args encoded.
+url = "https://httpbin.org/post?" + encoded_args
+resp = urllib3.request("POST", url)
+
+print(resp.json()["args"])
+# {"arg": "value"}</code></pre>
+<h2 id="section-9">Form Data</h2>
+<p>For <code>PUT</code> and <code>POST</code> requests, urllib3 will automatically form-encode the dictionary in the <code>fields</code> argument provided to <code>~urllib3.PoolManager.request</code>:</p>
+<pre><code>import urllib3
+
+resp = urllib3.request(
+    "POST",
+    "https://httpbin.org/post",
+    fields={"field": "value"}
+)
+
+print(resp.json()["form"])
+# {"field": "value"}</code></pre>
+<h2 id="section-10">JSON</h2>
+<p>To send JSON in the body of a request, provide the data in the <code>json</code> argument to <code>~urllib3.PoolManager.request</code> and urllib3 will automatically encode the data using the <code>json</code> module with <code>UTF-8</code> encoding. In addition, when <code>json</code> is provided, the <code>"Content-Type"</code> in headers is set to <code>"application/json"</code> if not specified otherwise.</p>
+<pre><code>import urllib3
+
+resp = urllib3.request(
+    "POST",
+    "https://httpbin.org/post",
+    json={"attribute": "value"},
+    headers={"Content-Type": "application/json"}
+)
+
+print(resp.json())
+# {'headers': {'Content-Type': 'application/json', ...}, 
+#  'data': '{"attribute":"value"}', 'json': {'attribute': 'value'}, ...}</code></pre>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/urllib3/urllib3/blob/3db5970fcc56666ed5e7d450816ece9cce55589f/docs/user-guide.rst">https://github.com/urllib3/urllib3/blob/3db5970fcc56666ed5e7d450816ece9cce55589f/docs/user-guide.rst</a></li></ul></footer></body></html>

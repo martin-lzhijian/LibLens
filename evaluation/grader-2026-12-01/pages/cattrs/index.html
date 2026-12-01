@@ -1,0 +1,179 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>cattrs — documentation excerpts</title></head><body><article><h1>cattrs — documentation excerpts</h1><h2 id="section-1">Advanced Examples</h2>
+<p>This section covers advanced use examples of <em>cattrs</em> features.</p>
+<h2 id="section-2">Using Factory Hooks</h2>
+<p>For this example, let's assume you have some attrs classes with snake case attributes, and you want to un/structure them as camel case.</p>
+<pre><code>A simpler and better approach to this problem is to simply make your class attributes camel case.
+However, this is a good example of the power of hook factories and _cattrs'_ composition-based design.</code></pre>
+<p>Here's our simple data model:</p>
+<pre><code>@define
+class Inner:
+    a_snake_case_int: int
+    a_snake_case_float: float
+    a_snake_case_str: str
+
+@define
+class Outer:
+    a_snake_case_inner: Inner</code></pre>
+<p>Let's examine our options one by one, starting with the simplest: writing manual un/structuring hooks.</p>
+<p>We just write the code by hand and register it:</p>
+<pre><code>def unstructure_inner(inner):
+    return {
+        "aSnakeCaseInt": inner.a_snake_case_int,
+        "aSnakeCaseFloat": inner.a_snake_case_float,
+        "aSnakeCaseStr": inner.a_snake_case_str
+    }
+
+&gt;&gt;&gt; converter.register_unstructure_hook(Inner, unstructure_inner)</code></pre>
+<p>(Let's skip the other unstructure hook and 2 structure hooks due to verbosity.)</p>
+<p>This will get us where we want to go, but the drawbacks are immediately obvious: we'd need to write a ton of code ourselves, wasting effort, increasing our maintenance burden and risking bugs. Obviously this won't do.</p>
+<p>Why write code when we can write code to write code for us? In this case this code has already been written for you. <em>cattrs</em> contains a module, {mod}<code>cattrs.gen</code>, with functions to automatically generate hooks exactly like this. These functions also take parameters to customize the generated hooks.</p>
+<p>We can generate and register the renaming hooks we need:</p>
+<pre><code>&gt;&gt;&gt; from cattrs.gen import make_dict_unstructure_fn, override
+
+&gt;&gt;&gt; converter.register_unstructure_hook(
+...     Inner,
+...      make_dict_unstructure_fn(
+...          Inner,
+...          converter,
+...          a_snake_case_int=override(rename="aSnakeCaseInt"),
+...          a_snake_case_float=override(rename="aSnakeCaseFloat"),
+...          a_snake_case_str=override(rename="aSnakeCaseStr"),
+...      )
+...  )</code></pre>
+<p>(Again skipping the other hooks due to verbosity.)</p>
+<p>This is still too verbose and manual for our tastes, so let's automate it further. We need a way to convert snake case identifiers to camel case, so let's grab one from Stack Overflow:</p>
+<pre><code>def to_camel_case(snake_str: str) -&gt; str:
+    components = snake_str.split("_")
+    return components[0] + "".join(x.title() for x in components[1:])</code></pre>
+<p>We can combine this with <code>attrs.fields</code> to save us some typing:</p>
+<pre><code>from attrs import fields
+from cattrs.gen import make_dict_unstructure_fn, override
+
+converter.register_unstructure_hook(
+    Inner,
+    make_dict_unstructure_fn(
+        Inner,
+        converter,
+        **{a.name: override(rename=to_camel_case(a.name)) for a in fields(Inner)}
+    )
+)
+
+converter.register_unstructure_hook(
+    Outer,
+    make_dict_unstructure_fn(
+        Outer,
+        converter,
+        **{a.name: override(rename=to_camel_case(a.name)) for a in fields(Outer)}
+    )
+)</code></pre>
+<p>(Skipping the structuring hooks due to verbosity.)</p>
+<p>Now we're getting somewhere, but we still need to do this for each class separately. The final step is using hook factories instead of hooks directly.</p>
+<p>Hook factories are functions that return hooks. They are also registered using predicates instead of being attached to classes directly, like normal un/structure hooks. Predicates are functions that given a type return a boolean whether they handle it.</p>
+<p>We want our hook factories to trigger for all <em>attrs</em> classes, so we need a predicate to recognize whether a type is an <em>attrs</em> class. Luckily, <em>attrs</em> comes with <code>attrs.has</code>, which is exactly this.</p>
+<p>As the final step, we can combine all of this into two hook factories:</p>
+<pre><code>from attrs import has, fields
+from cattrs import Converter
+from cattrs.gen import make_dict_unstructure_fn, make_dict_structure_fn, override
+
+converter = Converter()
+
+def to_camel_case(snake_str: str) -&gt; str:
+    components = snake_str.split("_")
+    return components[0] + "".join(x.title() for x in components[1:])
+
+def to_camel_case_unstructure(cls):
+    return make_dict_unstructure_fn(
+        cls,
+        converter,
+        **{
+            a.name: override(rename=to_camel_case(a.name))
+            for a in fields(cls)
+        }
+    )
+
+def to_camel_case_structure(cls):
+    return make_dict_structure_fn(
+        cls,
+        converter,
+        **{
+            a.name: override(rename=to_camel_case(a.name))
+            for a in fields(cls)
+        }
+    )
+
+converter.register_unstructure_hook_factory(
+    has, to_camel_case_unstructure
+)
+converter.register_structure_hook_factory(
+    has, to_camel_case_structure
+)</code></pre>
+<p>The <code>converter</code> instance will now un/structure every attrs class to camel case. Nothing has been omitted from this final example; it's complete.</p>
+<h2 id="section-3">The Basics</h2>
+<p>All <em>cattrs</em> functionality is exposed through a {class}<code>cattrs.Converter</code> object. A global converter is provided for convenience as {data}<code>cattrs.global_converter</code> but more complex customizations should be performed on private instances, any number of which can be made.</p>
+<h2 id="section-4">Converters and Hooks</h2>
+<p>The core functionality of a converter is structuring and unstructuring data by composing provided and custom handling functions, called <em>hooks</em>.</p>
+<p>To create a private converter, instantiate a {class}<code>cattrs.Converter</code>. Converters are relatively cheap; users are encouraged to have as many as they need.</p>
+<p>The two main methods, {meth}<code>structure &lt;cattrs.BaseConverter.structure&gt;</code> and {meth}<code>unstructure &lt;cattrs.BaseConverter.unstructure&gt;</code>, are used to convert between <em>structured</em> and <em>unstructured</em> data.</p>
+<pre><code>&gt;&gt;&gt; from cattrs import structure, unstructure
+&gt;&gt;&gt; from attrs import define
+
+&gt;&gt;&gt; @define
+... class Model:
+...    a: int
+
+&gt;&gt;&gt; unstructure(Model(1))
+{'a': 1}
+&gt;&gt;&gt; structure({"a": 1}, Model)
+Model(a=1)</code></pre>
+<p><em>cattrs</em> comes with a rich library of un/structuring hooks by default but it excels at composing custom hooks with built-in ones.</p>
+<p>The simplest approach to customization is writing a new hook from scratch. For example, we can write our own hook for the <code>int</code> class and register it to a converter.</p>
+<pre><code>&gt;&gt;&gt; from cattrs import Converter
+
+&gt;&gt;&gt; converter = Converter()
+
+&gt;&gt;&gt; @converter.register_structure_hook
+... def int_hook(value, type) -&gt; int:
+...     if not isinstance(value, int):
+...         raise ValueError('not an int!')
+...     return value</code></pre>
+<p>Now, any other hook converting an <code>int</code> will use it.</p>
+<p>Another approach to customization is wrapping (composing) an existing hook with your own function. A base hook can be obtained from a converter and then be subjected to the very rich machinery of function composition that Python offers.</p>
+<pre><code>&gt;&gt;&gt; base_hook = converter.get_structure_hook(Model)
+
+&gt;&gt;&gt; @converter.register_structure_hook
+... def my_model_hook(value, type) -&gt; Model:
+...     # Apply any preprocessing to the value.
+...     result = base_hook(value, type)
+...     # Apply any postprocessing to the model.
+...     return result</code></pre>
+<p>(<code>cattrs.structure({}, Model)</code> is equivalent to <code>cattrs.get_structure_hook(Model)({}, Model)</code>.)</p>
+<p>Now if we use this hook to structure a <code>Model</code>, through ✨the magic of function composition✨ that hook will use our old <code>int_hook</code>.</p>
+<pre><code>&gt;&gt;&gt; converter.structure({"a": "1"}, Model)
+  + Exception Group Traceback (most recent call last):
+    |   File "...", line 22, in &lt;module&gt;
+    |     base_hook({"a": "1"}, Model)
+    |   File "&lt;cattrs generated structure __main__.Model&gt;", line 9, in structure_Model
+    | cattrs.errors.ClassValidationError: While structuring Model (1 sub-exception)
+    +-+---------------- 1 ----------------
+      | Traceback (most recent call last):
+      |   File "&lt;cattrs generated structure __main__.Model&gt;", line 5, in structure_Model
+      |   File "...", line 15, in my_int_hook
+      |     raise ValueError("not an int!")
+      | ValueError: not an int!
+      | Structuring class Model @ attribute a
+      +------------------------------------</code></pre>
+<p>To continue reading about customizing <em>cattrs</em>, see . More advanced structuring customizations are commonly called .</p>
+<h2 id="section-5">Global Converter</h2>
+<p>Global <em>cattrs</em> functions, such as {meth}<code>cattrs.structure</code>, use a single {data}<code>global converter &lt;cattrs.global_converter&gt;</code>. Changes done to this global converter, such as registering new structure and unstructure hooks, affect all code using the global functions.</p>
+<p>The following functions implicitly use this global converter:</p>
+<ul>
+<li>{meth}<code>cattrs.structure</code></li>
+<li>{meth}<code>cattrs.unstructure</code></li>
+<li>{meth}<code>cattrs.get_structure_hook</code></li>
+<li>{meth}<code>cattrs.get_unstructure_hook</code></li>
+<li>{meth}<code>cattrs.structure_attrs_fromtuple</code></li>
+<li>{meth}<code>cattrs.structure_attrs_fromdict</code></li>
+</ul>
+<p>Changes made to the global converter will affect the behavior of these functions.</p>
+<p>Larger applications are strongly encouraged to create and customize different, private instances of {class}<code>cattrs.Converter</code>.</p>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/python-attrs/cattrs/blob/150d96fa9ed27bafd5e7be744e236e6e1efc214d/docs/usage.md">https://github.com/python-attrs/cattrs/blob/150d96fa9ed27bafd5e7be744e236e6e1efc214d/docs/usage.md</a></li><li><a href="https://github.com/python-attrs/cattrs/blob/150d96fa9ed27bafd5e7be744e236e6e1efc214d/docs/basics.md">https://github.com/python-attrs/cattrs/blob/150d96fa9ed27bafd5e7be744e236e6e1efc214d/docs/basics.md</a></li></ul></footer></body></html>

@@ -1,0 +1,136 @@
+{
+  "captures": [
+    {
+      "artifacts": [
+        {
+          "artifact": {
+            "sha256": "4853e57864f76d850fdf1b0ff31325ed27ec10fb5e60749965c0d501a6078565",
+            "size": 5047
+          },
+          "label": "response",
+          "media_type": "text/html",
+          "ordinal": 0,
+          "role": "response"
+        },
+        {
+          "artifact": {
+            "sha256": "b573f9f72b1810aa5929ee5a6cc412b9ba91873702407fe6ba66ab7b152a5e85",
+            "size": 5046
+          },
+          "label": "primary",
+          "media_type": "text/html",
+          "ordinal": 1,
+          "role": "rendered"
+        }
+      ],
+      "browser": {
+        "chromium_version": "156.0.8078.4",
+        "playwright_version": "1.64.0",
+        "response_representation": "chromium-decoded-body"
+      },
+      "diagnostics": [],
+      "final_url": "http://127.0.0.1:8765/rapidfuzz/index.html",
+      "headers": [
+        [
+          "content-length",
+          "5047"
+        ],
+        [
+          "content-type",
+          "text/html"
+        ]
+      ],
+      "id": "f14a51c8402f10088f67cf638c1c419648a7cbd9da3a7c6454faddb8e9cd8045",
+      "page_key": "guide",
+      "redirects": [],
+      "requested_url": "http://127.0.0.1:8765/rapidfuzz/index.html",
+      "retrieved_at": "2026-12-01T16:45:15.197240+00:00",
+      "run_id": "8aa37373-230e-44fc-8bfa-602f753712ea",
+      "status": 200
+    }
+  ],
+  "evidence": [
+    {
+      "artifact": {
+        "sha256": "16ceb5ee3e0dc13aa9adf31a3ebbe45a1d965b8c2b9f72eaf84e5911e140ed95",
+        "size": 23
+      },
+      "label": "http://127.0.0.1:8765/robots.txt",
+      "media_type": "text/plain",
+      "ordinal": 0,
+      "role": "robots"
+    },
+    {
+      "artifact": {
+        "sha256": "bff58cdb3fde7f0efb27b89f6102fdc0d7b47412e3aff5670fd6723c194e96ed",
+        "size": 179
+      },
+      "label": "http://127.0.0.1:8765/robots.txt#http-evidence",
+      "media_type": "application/json",
+      "ordinal": 1,
+      "role": "robots"
+    }
+  ],
+  "failures": [],
+  "finished_at": "2026-12-01T16:45:15.220535+00:00",
+  "run_id": "8aa37373-230e-44fc-8bfa-602f753712ea",
+  "schema_version": 1,
+  "spec": {
+    "capture": {
+      "locale": "en-US",
+      "max_attempts": 1,
+      "max_retry_after_seconds": 30.0,
+      "navigation_timeout_ms": 30000,
+      "request_interval_seconds": 0.0,
+      "timezone": "UTC",
+      "user_agent": "LibLens offline grader edition",
+      "viewport_height": 1000,
+      "viewport_width": 1440
+    },
+    "library": {
+      "attribution": "See local attribution: notices/rapidfuzz--LICENSE",
+      "capability_tags": [
+        "fuzzy-matching",
+        "text-similarity"
+      ],
+      "category": "Text processing and retrieval",
+      "description": "Measure string similarity and find approximate matches among many candidate strings.",
+      "license_evidence": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens. See source-inventory.json for exact inputs.",
+      "license_name": "MIT",
+      "license_url": "https://github.com/rapidfuzz/RapidFuzz/blob/9eda587d993b86f04ba2433d4e07ddcb1a2b851a/LICENSE",
+      "name": "RapidFuzz",
+      "official_url": "http://127.0.0.1:8765/rapidfuzz/",
+      "package_name": "rapidfuzz",
+      "slug": "rapidfuzz",
+      "version": "grader-2026-12-01"
+    },
+    "pages": [
+      {
+        "allowed_redirect_urls": [],
+        "expect_code": false,
+        "expected_markers": [
+          "RapidFuzz"
+        ],
+        "interactions": [],
+        "key": "guide",
+        "path": "index.html",
+        "purpose": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens."
+      }
+    ],
+    "profile": {
+      "article_selector": "article",
+      "name": "grader-local",
+      "readiness_timeout_ms": 20000,
+      "remove_selectors": [],
+      "resource_origins": [],
+      "resource_path_prefixes": []
+    },
+    "schema_version": 1,
+    "transform": {
+      "parser_version": "4.15.0",
+      "target_words": 260,
+      "version": "docs-v1"
+    }
+  },
+  "started_at": "2026-12-01T16:45:14.774750+00:00"
+}

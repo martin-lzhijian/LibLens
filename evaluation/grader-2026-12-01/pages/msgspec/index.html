@@ -1,0 +1,151 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>msgspec — documentation excerpts</title></head><body><article><h1>msgspec — documentation excerpts</h1><p><code>msgspec</code> may be used for serialization alone, as a faster JSON or MessagePack library. For the greatest benefit though, we recommend using <code>msgspec</code> to handle the full serialization &amp; validation workflow:</p>
+<p><strong>Define</strong> your message schemas using standard Python type annotations.</p>
+<pre><code>&gt;&gt;&gt; import msgspec
+
+&gt;&gt;&gt; class User(msgspec.Struct):
+...     """A new type describing a User"""
+...     name: str
+...     groups: set[str] = set()
+...     email: str | None = None</code></pre>
+<p><strong>Encode</strong> messages as JSON, or one of the many other supported protocols.</p>
+<pre><code>&gt;&gt;&gt; alice = User("alice", groups={"admin", "engineering"})
+
+&gt;&gt;&gt; alice
+User(name='alice', groups={"admin", "engineering"}, email=None)
+
+&gt;&gt;&gt; msg = msgspec.json.encode(alice)
+
+&gt;&gt;&gt; msg
+b'{"name":"alice","groups":["admin","engineering"],"email":null}'</code></pre>
+<p><strong>Decode</strong> messages back into Python objects, with optional schema validation.</p>
+<pre><code>&gt;&gt;&gt; msgspec.json.decode(msg, type=User)
+User(name='alice', groups={"admin", "engineering"}, email=None)
+
+&gt;&gt;&gt; msgspec.json.decode(b'{"name":"bob","groups":[123]}', type=User)
+Traceback (most recent call last):
+  File "&lt;stdin&gt;", line 1, in &lt;module&gt;
+msgspec.ValidationError: Expected `str`, got `int` - at `$.groups[0]`</code></pre>
+<h2 id="section-1">Usage</h2>
+<p><code>msgspec</code> supports multiple serialization protocols, accessed through separate submodules:</p>
+<ul>
+<li><code>msgspec.json</code> (JSON)</li>
+<li><code>msgspec.msgpack</code> (MessagePack)</li>
+<li><code>msgspec.yaml</code> (YAML)</li>
+<li><code>msgspec.toml</code> (TOML)</li>
+</ul>
+<p>Each supports a consistent interface, making it simple to switch between protocols as needed.</p>
+<h2 id="section-2">Encoding</h2>
+<p>Each submodule has an <code>encode</code> method for encoding Python objects using the respective protocol.</p>
+<pre><code>&gt;&gt;&gt; import msgspec
+
+&gt;&gt;&gt; # Encode as JSON
+... msgspec.json.encode({"hello": "world"})
+b'{"hello":"world"}'
+
+&gt;&gt;&gt; # Encode as msgpack
+... msgspec.msgpack.encode({"hello": "world"})
+b'\x81\xa5hello\xa5world'</code></pre>
+<p>Note that if you're making multiple calls to <code>encode</code>, it's more efficient to create an <code>Encoder</code> once and use the <code>Encoder.encode</code> method instead.</p>
+<pre><code>&gt;&gt;&gt; import msgspec
+
+&gt;&gt;&gt; # Create a JSON encoder
+... encoder = msgspec.json.Encoder()
+
+&gt;&gt;&gt; # Encode as JSON using the encoder
+... encoder.encode({"hello": "world"})
+b'{"hello":"world"}'</code></pre>
+<h2 id="section-3">Decoding</h2>
+<p>Each submodule has <code>decode</code> method for decoding messages using the respective protocol.</p>
+<pre><code>&gt;&gt;&gt; import msgspec
+
+&gt;&gt;&gt; # Decode JSON
+... msgspec.json.decode(b'{"hello":"world"}')
+{'hello': 'world'}
+
+&gt;&gt;&gt; # Decode msgpack
+... msgspec.msgpack.decode(b'\x81\xa5hello\xa5world')
+{'hello': 'world'}</code></pre>
+<p>Note that if you're making multiple calls to <code>decode</code>, it's more efficient to create a <code>Decoder</code> once and use the <code>Decoder.decode</code> method instead.</p>
+<pre><code>&gt;&gt;&gt; import msgspec
+
+&gt;&gt;&gt; # Create a JSON decoder
+... decoder = msgspec.json.Decoder()
+
+&gt;&gt;&gt; # Decode JSON using the decoder
+... decoder.decode(b'{"hello":"world"}')
+{'hello': 'world'}</code></pre>
+<p>JSON input must be encoded as UTF-8 (see RFC 8259). UTF-16 or UTF-32 input and a leading byte order mark are rejected with a <code>DecodeError</code>. If a JSON object contains the same key more than once, the last value is used, but earlier values are still validated against the expected type.</p>
+<pre><code>&gt;&gt;&gt; msgspec.json.decode(b'{"x": 1, "x": 2}')
+{'x': 2}</code></pre>
+<h2 id="section-4">Typed Decoding</h2>
+<p><code>msgspec</code> optionally supports specifying the expected output types during decoding. This serves a few purposes:</p>
+<ul>
+<li>Often serialized data has a fixed schema (e.g. a request handler in a REST api expects a certain JSON structure). Specifying the expected types allows <code>msgspec</code> to perform validation during decoding, with <em>no</em> added runtime cost.</li>
+<li>Python has a much richer type system than serialization protocols like JSON or MessagePack. Specifying the output types lets <code>msgspec</code> decode messages into types other than the defaults described above (e.g. decoding JSON objects into a <code>Struct &lt;structs&gt;</code> instead of the default dict).</li>
+<li>The type annotations used to describe the expected types are compatible with tools like mypy or pyright, providing excellent editor integration.</li>
+</ul>
+<p><code>msgspec</code> uses Python type annotations to describe the expected types. A <code>wide variety of builtin types are supported &lt;supported-types&gt;</code>.</p>
+<p>Here we define a user schema as a <code>Struct &lt;structs&gt;</code> type. We then pass the type to <code>decode</code> via the <code>type</code> keyword argument:</p>
+<pre><code>&gt;&gt;&gt; import msgspec
+
+&gt;&gt;&gt; class User(msgspec.Struct):
+...     name: str
+...     groups: set[str] = set()
+...     email: str | None = None
+
+&gt;&gt;&gt; msgspec.json.decode(
+...     b'{"name": "alice", "groups": ["admin", "engineering"]}',
+...     type=User
+... )
+User(name='alice', groups={'admin', 'engineering'}, email=None)</code></pre>
+<p>If a message doesn't match the expected type, an error is raised.</p>
+<pre><code>&gt;&gt;&gt; msgspec.json.decode(
+...     b'{"name": "bill", "groups": ["devops", 123]}',
+...     type=User
+... )
+Traceback (most recent call last):
+  File "&lt;stdin&gt;", line 1, in &lt;module&gt;
+msgspec.ValidationError: Expected `str`, got `int` - at `$.groups[1]`</code></pre>
+<h3 id="section-5">"Strict" vs "Lax" Mode</h3>
+<p>Unlike some other libraries (e.g. pydantic), <code>msgspec</code> won't perform any unsafe implicit conversion by default ("strict" mode). For example, if an integer is specified and a string is provided instead, an error is raised rather than attempting to cast the string to an int.</p>
+<pre><code>&gt;&gt;&gt; msgspec.json.decode(b'[1, 2, "3"]', type=list[int])
+Traceback (most recent call last):
+  File "&lt;stdin&gt;", line 1, in &lt;module&gt;
+msgspec.ValidationError: Expected `int`, got `str` - at `$[2]`</code></pre>
+<p>For cases where you'd like a more lax set of conversion rules, you can pass <code>strict=False</code> to any <code>decode</code> function or <code>Decoder</code> class ("lax" mode). See <code>supported-types</code> for information on how this affects individual types.</p>
+<pre><code>&gt;&gt;&gt; msgspec.json.decode(b'[1, 2, "3"]', type=list[int], strict=False)
+[1, 2, 3]</code></pre>
+<h2 id="section-6">Converting to and from Builtin Types</h2>
+<p>In some cases, <code>msgspec</code> only needs to process part of a message, and the rest is handled by another library. For these situations, msgspec.to_builtins and msgspec.convert convert between high-level types and plain builtin types (dict, list, str, int, ...) without going through an encoded representation.</p>
+<ul>
+<li>msgspec.to_builtins is the "encoding" half. It applies the same semantics as msgspec.json.encode / msgspec.msgpack.encode - just with builtin Python types as the output rather than an encoded byte string. This includes:
+<ul>
+<li>Struct-level settings: <code>rename</code>, <code>omit_defaults</code>, <code>array_like</code>, and <code>tag</code> for <code>tagged unions &lt;struct-tagged-unions&gt;</code>.</li>
+<li>Omission of <code>UNSET &lt;unset-type&gt;</code> fields.</li>
+<li>Recursive expansion of nested msgspec.Struct, dataclasses.dataclass, attrs, typing.TypedDict, and typing.NamedTuple values.</li>
+<li>Value-level conversions of types that don't map directly to builtin types: bytes / bytearray / memoryview to base64 string, datetime.datetime / datetime.date / datetime.time / datetime.timedelta to ISO 8601 string, uuid.UUID and decimal.Decimal to string, set / frozenset to list, <code>frozendict</code> to dict, enum.Enum to its member value.</li>
+<li>Optional <code>enc_hook</code>, <code>str_keys</code>, <code>order</code>, and <code>builtin_types</code> kwargs for tuning the output to the wrapping protocol.</li>
+</ul></li>
+<li>msgspec.convert is the "decoding" half: it takes builtin types and validates them against a schema, producing high-level types.</li>
+</ul>
+<pre><code>&gt;&gt;&gt; import msgspec
+
+&gt;&gt;&gt; class User(msgspec.Struct, omit_defaults=True):
+...     name: str
+...     groups: set[str] = set()
+...     email: str | None = None
+
+&gt;&gt;&gt; alice = User("alice")
+
+&gt;&gt;&gt; # to_builtins applies omit_defaults and expands nested types
+... msgspec.to_builtins(alice)
+{'name': 'alice'}
+
+&gt;&gt;&gt; # convert is the inverse operation
+... msgspec.convert({"name": "bill", "groups": ["devops"]}, User)
+User(name='bill', groups={'devops'}, email=None)</code></pre>
+<p>See <code>converters</code> for a more detailed guide, including how to use these functions to add <code>msgspec</code> support for additional serialization protocols.</p>
+<p>Note that msgspec.structs.asdict and msgspec.structs.astuple are <em>not</em> equivalent to msgspec.to_builtins. They are modeled on dataclasses.asdict / `dataclasses.astuple`: a one-to-one conversion of a single struct instance to a dict or tuple, using the raw attribute names.</p>
+<p>None of the semantics listed above apply. Every field is included regardless of <code>omit_defaults</code> or msgspec.UNSET, <code>rename</code> and <code>tag</code> are ignored, nested msgspec.Struct / dataclasses.dataclass / attrs values are left as-is, and value-level types (bytes, datetime.datetime, uuid.UUID, decimal.Decimal, enum.Enum, ...) are not converted.</p>
+<p>Prefer msgspec.to_builtins when the output is intended for serialization.</p>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/jcrist/msgspec/blob/45b54247816cfd75056ede07795637eb93b0c6d0/README.md">https://github.com/jcrist/msgspec/blob/45b54247816cfd75056ede07795637eb93b0c6d0/README.md</a></li><li><a href="https://github.com/jcrist/msgspec/blob/45b54247816cfd75056ede07795637eb93b0c6d0/docs/usage.rst">https://github.com/jcrist/msgspec/blob/45b54247816cfd75056ede07795637eb93b0c6d0/docs/usage.rst</a></li></ul></footer></body></html>

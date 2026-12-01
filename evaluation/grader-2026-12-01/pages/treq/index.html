@@ -1,0 +1,120 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>treq — documentation excerpts</title></head><body><article><h1>treq — documentation excerpts</h1><h2 id="section-1">Why?</h2>
+<p>requests is a wonderful library. I want the same ease of use when writing Twisted applications. treq is not of course a perfect clone of requests. I have tried to stay true to the do-what-I-mean spirit of the requests API and also kept the API familiar to users of Twisted and <code>twisted.web.client.Agent</code> on which treq is based.</p>
+<h2 id="section-2">Quick Start</h2>
+<p>Installation</p>
+<pre><code>$ pip install treq</code></pre>
+<h2 id="section-3">GET</h2>
+<p>Full example: <code>basic_get.py &lt;examples/basic_get.py&gt;</code></p>
+<h2 id="section-4">POST</h2>
+<p>Full example: <code>basic_post.py &lt;examples/basic_post.py&gt;</code></p>
+<h2 id="section-5">Why not 100% requests-alike?</h2>
+<p>Initially when I started off working on treq I thought the API should look exactly like requests except anything that would involve the network would return a <code>~twisted.internet.defer.Deferred</code>.</p>
+<p>Over time while attempting to mimic the requests API it became clear that not enough code could be shared between requests and treq for it to be worth the effort to translate many of the usage patterns from requests.</p>
+<p>With the current version of treq I have tried to keep the API simple, yet remain familiar to users of Twisted and its lower-level HTTP libraries.</p>
+<h2 id="section-6">Feature Parity with Requests</h2>
+<p>Even though mimicking the requests API is not a goal, supporting most of its features is. Here is a list of requests features and their status in treq.</p>
+<table>
+<tbody>
+<tr>
+<td></td>
+<td>requests</td>
+<td><blockquote>
+<p>treq</p>
+</blockquote></td>
+</tr>
+<tr>
+<td>International Domains and URLs</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Keep-Alive &amp; Connection Pooling</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Sessions with Cookie Persistence</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Browser-style SSL Verification</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Basic Authentication</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Digest Authentication</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Automatic Decompression</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Unicode Response Bodies</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Multipart File Uploads</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Connection Timeouts</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>HTTP(S) Proxy Support</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>.netrc support</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+<h2 id="section-7">Use Cases</h2>
+<h2 id="section-8">Handling Streaming Responses</h2>
+<p>In addition to receiving responses with <code>IResponse.deliverBody</code>, treq provides a helper function <code>treq.collect</code> which takes a <code>response</code> and a single argument function which will be called with all new data available from the response. Much like <code>IProtocol.dataReceived</code>, <code>treq.collect</code> knows nothing about the framing of your data and will simply call your collector function with any data that is currently available.</p>
+<p>By default, treq buffers the full response in memory. Pass <code>unbufferred=True</code> to disable this behavior.</p>
+<p>Here is an example which simply a file object's write method to <code>treq.collect</code> to save the response body to a file.</p>
+<p>Full example: <code>download_file.py &lt;examples/download_file.py&gt;</code></p>
+<h2 id="section-9">URLs, URIs, and Hyperlinks</h2>
+<p>The <em>url</em> argument to <code>HTTPClient.request</code> accepts three URL representations:</p>
+<ul>
+<li>High-level: <code>hyperlink.DecodedURL</code></li>
+<li>Mid-level <code>str</code> (<code>unicode</code> on Python 2)</li>
+<li>Low-level: ASCII <code>bytes</code> or <code>hyperlink.URL</code></li>
+</ul>
+<p>The high-level <code>~hyperlink.DecodedURL</code> form is useful when programatically generating URLs. Here is an example that builds a URL that contains a <code>&amp;</code> character, which is automatically escaped properly.</p>
+<p>Full example: <code>basic_url.py &lt;examples/basic_url.py&gt;</code></p>
+<h2 id="section-10">Query Parameters</h2>
+<p><code>treq.HTTPClient.request</code> supports a <code>params</code> keyword argument which will be URL-encoded and added to the <code>url</code> argument in addition to any query parameters that may already exist.</p>
+<p>The <code>params</code> argument may be either a <code>dict</code> or a <code>list</code> of <code>(key, value)</code> tuples.</p>
+<p>If it is a <code>dict</code> then the values in the dict may either be scalar values or a <code>list</code> or <code>tuple</code> thereof. Scalar values means <code>str</code>, <code>bytes</code>, or anything else — even <code>None</code> — which will be coerced to <code>str</code>. Strings are UTF-8 encoded.</p>
+<p>Full example: <code>query_params.py &lt;examples/query_params.py&gt;</code></p>
+<p>If you prefer a strictly-typed API, try <code>hyperlink.DecodedURL</code>. Its <code>~hyperlink.URL.add</code> and <code>~hyperlink.URL.set</code> methods manipulate query parameters without risk of accidental type coercion.</p>
+<h2 id="section-11">JSON</h2>
+<p><code>HTTPClient.request() &lt;treq.client.HTTPClient.request&gt;</code> supports a <em>json</em> keyword argument that gives a data structure to serialize as JSON (using <code>json.dumps()</code>). This also implies a <code>Content-Type: application/json</code> request header. The <em>json</em> parameter is mutually-exclusive with <em>data</em>.</p>
+<p>The <code>_Response.json()</code> method decodes a JSON response body. It buffers the whole response and decodes it with <code>json.loads()</code>.</p>
+<p>Full example: <code>json_post.py &lt;examples/json_post.py&gt;</code></p>
+<h2 id="section-12">Redirects</h2>
+<p>treq handles redirects by default.</p>
+<p>The following will print a 200 OK response.</p>
+<p>Full example: <code>redirects.py &lt;examples/redirects.py&gt;</code></p>
+<p>You can easily disable redirects by simply passing <code>allow_redirects=False</code> to any of the request methods.</p>
+<p>Full example: <code>disable_redirects.py &lt;examples/disable_redirects.py&gt;</code></p>
+<p>You can even access the complete history of treq response objects by calling the <code>~treq.response._Response.history()</code> method on the response.</p>
+<p>Full example: <code>response_history.py &lt;examples/response_history.py&gt;</code></p>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/twisted/treq/blob/99f17121ab7e42fa4f4d12578e45cf3a26e118d9/docs/index.rst">https://github.com/twisted/treq/blob/99f17121ab7e42fa4f4d12578e45cf3a26e118d9/docs/index.rst</a></li><li><a href="https://github.com/twisted/treq/blob/99f17121ab7e42fa4f4d12578e45cf3a26e118d9/docs/howto.rst">https://github.com/twisted/treq/blob/99f17121ab7e42fa4f4d12578e45cf3a26e118d9/docs/howto.rst</a></li></ul></footer></body></html>

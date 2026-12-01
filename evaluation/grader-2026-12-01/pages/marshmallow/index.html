@@ -1,0 +1,211 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Marshmallow — documentation excerpts</title></head><body><article><h1>Marshmallow — documentation excerpts</h1><h2 id="section-1">Quickstart</h2>
+<p>This guide will walk you through the basics of creating schemas for serializing and deserializing data.</p>
+<h2 id="section-2">Declaring schemas</h2>
+<p>Let's start with a basic user "model".</p>
+<pre><code>from dataclasses import dataclass, field
+import datetime as dt
+
+
+@dataclass
+class User:
+    name: str
+    email: str
+    created_at: dt.datetime = field(default_factory=dt.datetime.now)</code></pre>
+<p>Create a schema by defining a class with variables mapping attribute names to <code>Field &lt;fields.Field&gt;</code> objects.</p>
+<pre><code>from marshmallow import Schema, fields
+
+
+class UserSchema(Schema):
+    name = fields.Str()
+    email = fields.Email()
+    created_at = fields.DateTime()</code></pre>
+<p>For a full reference on the available field classes, see the fields module documentation &lt;marshmallow.fields&gt;.</p>
+<p>Creating schemas from dictionaries</p>
+<p>You can also create a schema from a dictionary of fields using the from_dict &lt;marshmallow.Schema.from_dict&gt; method.</p>
+<pre><code>from marshmallow import Schema, fields
+
+UserSchema = Schema.from_dict(
+    {
+        "name": fields.Str(),
+        "email": fields.Email(),
+        "created_at": fields.DateTime(),
+    }
+)</code></pre>
+<p>from_dict &lt;marshmallow.Schema.from_dict&gt; is especially useful for generating schemas at runtime.</p>
+<h2 id="section-3">Serializing objects ("dumping")</h2>
+<p>Serialize objects by passing them to your schema's <code>dump &lt;marshmallow.Schema.dump&gt;</code> method, which returns the formatted result.</p>
+<pre><code>from pprint import pprint
+
+user = User(name="Monty", email="monty@python.org")
+schema = UserSchema()
+result = schema.dump(user)
+pprint(result)
+# {"name": "Monty",
+#  "email": "monty@python.org",
+#  "created_at": "2014-08-17T14:54:16.049594+00:00"}</code></pre>
+<p>You can also serialize to a JSON-encoded string using <code>dumps &lt;marshmallow.Schema.dumps&gt;</code>.</p>
+<pre><code>json_result = schema.dumps(user)
+print(json_result)
+# '{"name": "Monty", "email": "monty@python.org", "created_at": "2014-08-17T14:54:16.049594+00:00"}'</code></pre>
+<h2 id="section-4">Filtering output</h2>
+<p>You may not need to output all declared fields every time you use a schema. You can specify which fields to output with the <code>only</code> parameter.</p>
+<pre><code>summary_schema = UserSchema(only=("name", "email"))
+summary_schema.dump(user)
+# {"name": "Monty", "email": "monty@python.org"}</code></pre>
+<p>You can also exclude fields by passing in the <code>exclude</code> parameter.</p>
+<h2 id="section-5">Deserializing objects ("loading")</h2>
+<p>The reverse of the dump &lt;Schema.dump&gt; method is load &lt;Schema.load&gt;, which validates and deserializes an input dictionary to an application-level data structure.</p>
+<p>By default, <code>load &lt;Schema.load&gt;</code> will return a dictionary of field names mapped to deserialized values (or raise a <code>ValidationError &lt;marshmallow.exceptions.ValidationError&gt;</code> with a dictionary of validation errors, which we'll <code>revisit later &lt;validation&gt;</code>).</p>
+<pre><code>from pprint import pprint
+
+user_data = {
+    "created_at": "2014-08-11T05:26:03.869245",
+    "email": "ken@yahoo.com",
+    "name": "Ken",
+}
+schema = UserSchema()
+result = schema.load(user_data)
+pprint(result)
+# {'name': 'Ken',
+#  'email': 'ken@yahoo.com',
+#  'created_at': datetime.datetime(2014, 8, 11, 5, 26, 3, 869245)},</code></pre>
+<p>Notice that the datetime string was converted to a datetime object.</p>
+<h3 id="section-6">Deserializing to objects</h3>
+<p>In order to deserialize to an object, define a method of your <code>Schema</code> and decorate it with post_load &lt;marshmallow.decorators.post_load&gt;. The method receives a dictionary of deserialized data.</p>
+<pre><code>from marshmallow import Schema, fields, post_load
+
+
+class UserSchema(Schema):
+    name = fields.Str()
+    email = fields.Email()
+    created_at = fields.DateTime()
+
+    @post_load
+    def make_user(self, data, **kwargs):
+        return User(**data)</code></pre>
+<p>Now, the load &lt;Schema.load&gt; method return a <code>User</code> instance.</p>
+<pre><code>user_data = {"name": "Ronnie", "email": "ronnie@stones.com"}
+schema = UserSchema()
+result = schema.load(user_data)
+print(result)  # =&gt; &lt;User(name='Ronnie')&gt;</code></pre>
+<h2 id="section-7">Handling collections of objects</h2>
+<p>Set <code>many=True</code> when dealing with iterable collections of objects.</p>
+<pre><code>user1 = User(name="Mick", email="mick@stones.com")
+user2 = User(name="Keith", email="keith@stones.com")
+users = [user1, user2]
+schema = UserSchema(many=True)
+result = schema.dump(users)  # OR UserSchema().dump(users, many=True)
+pprint(result)
+# [{'name': u'Mick',
+#   'email': u'mick@stones.com',
+#   'created_at': '2014-08-17T14:58:57.600623+00:00'}
+#  {'name': u'Keith',
+#   'email': u'keith@stones.com',
+#   'created_at': '2014-08-17T14:58:57.600623+00:00'}]</code></pre>
+<h2 id="section-8">Validation</h2>
+<p>Schema.load &lt;marshmallow.Schema.load&gt; (and its JSON-decoding counterpart, Schema.loads &lt;marshmallow.Schema.loads&gt;) raises a <code>ValidationError &lt;marshmallow.exceptions.ValidationError&gt;</code> error when invalid data are passed in. You can access the dictionary of validation errors from the ValidationError.messages &lt;marshmallow.exceptions.ValidationError.messages&gt; attribute. The data that were correctly deserialized are accessible in ValidationError.valid_data &lt;marshmallow.exceptions.ValidationError.valid_data&gt;. Some fields, such as the <code>Email &lt;fields.Email&gt;</code> and <code>URL &lt;fields.URL&gt;</code> fields, have built-in validation.</p>
+<pre><code>from marshmallow import ValidationError
+
+try:
+    result = UserSchema().load({"name": "John", "email": "foo"})
+except ValidationError as err:
+    print(err.messages)  # =&gt; {"email": ['"foo" is not a valid email address.']}
+    print(err.valid_data)  # =&gt; {"name": "John"}</code></pre>
+<p>When validating a collection, the errors dictionary will be keyed on the indices of invalid items.</p>
+<pre><code>from pprint import pprint
+
+from marshmallow import Schema, fields, ValidationError
+
+
+class BandMemberSchema(Schema):
+    name = fields.String(required=True)
+    email = fields.Email()
+
+
+user_data = [
+    {"email": "mick@stones.com", "name": "Mick"},
+    {"email": "invalid", "name": "Invalid"},  # invalid email
+    {"email": "keith@stones.com", "name": "Keith"},
+    {"email": "charlie@stones.com"},  # missing "name"
+]
+
+try:
+    BandMemberSchema(many=True).load(user_data)
+except ValidationError as err:
+    pprint(err.messages)
+    # {1: {'email': ['Not a valid email address.']},
+    #  3: {'name': ['Missing data for required field.']}}</code></pre>
+<p>You can perform additional validation for a field by passing the <code>validate</code> argument. There are a number of built-in validators in the <code>marshmallow.validate &lt;api_validators&gt;</code> module.</p>
+<pre><code>from pprint import pprint
+
+from marshmallow import Schema, fields, validate, ValidationError
+
+
+class UserSchema(Schema):
+    name = fields.Str(validate=validate.Length(min=1))
+    permission = fields.Str(validate=validate.OneOf(["read", "write", "admin"]))
+    age = fields.Int(validate=validate.Range(min=18, max=40))
+
+
+in_data = {"name": "", "permission": "invalid", "age": 71}
+try:
+    UserSchema().load(in_data)
+except ValidationError as err:
+    pprint(err.messages)
+    # {'age': ['Must be greater than or equal to 18 and less than or equal to 40.'],
+    #  'name': ['Shorter than minimum length 1.'],
+    #  'permission': ['Must be one of: read, write, admin.']}</code></pre>
+<p>You may implement your own validators. A validator is a callable that accepts a single argument, the value to validate. If validation fails, the callable should raise a <code>ValidationError &lt;marshmallow.exceptions.ValidationError&gt;</code> with an error message.</p>
+<pre><code>from marshmallow import Schema, fields, ValidationError
+
+
+def validate_quantity(n):
+    if n &lt; 0:
+        raise ValidationError("Quantity must be greater than 0.")
+    if n &gt; 30:
+        raise ValidationError("Quantity must not be greater than 30.")
+
+
+class ItemSchema(Schema):
+    quantity = fields.Integer(validate=validate_quantity)
+
+
+in_data = {"quantity": 31}
+try:
+    result = ItemSchema().load(in_data)
+except ValidationError as err:
+    print(err.messages)  # =&gt; {'quantity': ['Quantity must not be greater than 30.']}</code></pre>
+<p>You may also pass a collection (list, tuple, generator) of callables to <code>validate</code>.</p>
+<p>Warning</p>
+<p>Validation occurs on deserialization but not on serialization. To improve serialization performance, data passed to Schema.dump &lt;marshmallow.Schema.dump&gt; are considered valid.</p>
+<p>You can register a custom error handler function for a schema by overriding the <code>handle_error &lt;Schema.handle_error&gt;</code> method. See the <code>extending/custom_error_handling</code> page for more info.</p>
+<p>If you need to validate multiple fields within a single validator, see <code>schema_validation</code>.</p>
+<p>Need to <em>transform</em> a field's value? Use the <code>pre_load</code> and <code>post_load</code> field parameters. See <code>field_level_processing</code>.</p>
+<h2 id="section-9">Field validators as methods</h2>
+<p>It is sometimes convenient to write validators as methods. Use the validates &lt;marshmallow.validates&gt; decorator to register field validator methods.</p>
+<pre><code>from marshmallow import fields, Schema, validates, ValidationError
+
+
+class ItemSchema(Schema):
+    quantity = fields.Integer()
+
+    @validates("quantity")
+    def validate_quantity(self, value: int, data_key: str) -&gt; None:
+        if value &lt; 0:
+            raise ValidationError("Quantity must be greater than 0.")
+        if value &gt; 30:
+            raise ValidationError("Quantity must not be greater than 30.")</code></pre>
+<p>Note</p>
+<p>You can pass multiple field names to the validates &lt;marshmallow.validates&gt; decorator.</p>
+<pre><code>from marshmallow import Schema, fields, validates, ValidationError
+
+
+class UserSchema(Schema):
+    name = fields.Str(required=True)
+    nickname = fields.Str(required=True)
+
+    @validates("name", "nickname")
+    def validate_names(self, value: str, data_key: str) -&gt; None:
+        if len(value) &lt; 3:
+            raise ValidationError("Too short")</code></pre>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/marshmallow-code/marshmallow/blob/567dfde1763c0bf84434f0fc180e6eed4f2c6801/docs/quickstart.rst">https://github.com/marshmallow-code/marshmallow/blob/567dfde1763c0bf84434f0fc180e6eed4f2c6801/docs/quickstart.rst</a></li></ul></footer></body></html>

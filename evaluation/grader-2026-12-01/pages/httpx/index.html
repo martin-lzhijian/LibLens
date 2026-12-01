@@ -1,0 +1,147 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>HTTPX — documentation excerpts</title></head><body><article><h1>HTTPX — documentation excerpts</h1><h2 id="section-1">QuickStart</h2>
+<p>First, start by importing HTTPX:</p>
+<pre><code>&gt;&gt;&gt; import httpx</code></pre>
+<p>Now, let’s try to get a webpage.</p>
+<pre><code>&gt;&gt;&gt; r = httpx.get('https://httpbin.org/get')
+&gt;&gt;&gt; r
+&lt;Response [200 OK]&gt;</code></pre>
+<p>Similarly, to make an HTTP POST request:</p>
+<pre><code>&gt;&gt;&gt; r = httpx.post('https://httpbin.org/post', data={'key': 'value'})</code></pre>
+<p>The PUT, DELETE, HEAD, and OPTIONS requests all follow the same style:</p>
+<pre><code>&gt;&gt;&gt; r = httpx.put('https://httpbin.org/put', data={'key': 'value'})
+&gt;&gt;&gt; r = httpx.delete('https://httpbin.org/delete')
+&gt;&gt;&gt; r = httpx.head('https://httpbin.org/get')
+&gt;&gt;&gt; r = httpx.options('https://httpbin.org/get')</code></pre>
+<h2 id="section-2">Passing Parameters in URLs</h2>
+<p>To include URL query parameters in the request, use the <code>params</code> keyword:</p>
+<pre><code>&gt;&gt;&gt; params = {'key1': 'value1', 'key2': 'value2'}
+&gt;&gt;&gt; r = httpx.get('https://httpbin.org/get', params=params)</code></pre>
+<p>To see how the values get encoding into the URL string, we can inspect the resulting URL that was used to make the request:</p>
+<pre><code>&gt;&gt;&gt; r.url
+URL('https://httpbin.org/get?key2=value2&amp;key1=value1')</code></pre>
+<p>You can also pass a list of items as a value:</p>
+<pre><code>&gt;&gt;&gt; params = {'key1': 'value1', 'key2': ['value2', 'value3']}
+&gt;&gt;&gt; r = httpx.get('https://httpbin.org/get', params=params)
+&gt;&gt;&gt; r.url
+URL('https://httpbin.org/get?key1=value1&amp;key2=value2&amp;key2=value3')</code></pre>
+<h2 id="section-3">Response Content</h2>
+<p>HTTPX will automatically handle decoding the response content into Unicode text.</p>
+<pre><code>&gt;&gt;&gt; r = httpx.get('https://www.example.org/')
+&gt;&gt;&gt; r.text
+'&lt;!doctype html&gt;\n&lt;html&gt;\n&lt;head&gt;\n&lt;title&gt;Example Domain&lt;/title&gt;...'</code></pre>
+<p>You can inspect what encoding will be used to decode the response.</p>
+<pre><code>&gt;&gt;&gt; r.encoding
+'UTF-8'</code></pre>
+<p>In some cases the response may not contain an explicit encoding, in which case HTTPX will attempt to automatically determine an encoding to use.</p>
+<pre><code>&gt;&gt;&gt; r.encoding
+None
+&gt;&gt;&gt; r.text
+'&lt;!doctype html&gt;\n&lt;html&gt;\n&lt;head&gt;\n&lt;title&gt;Example Domain&lt;/title&gt;...'</code></pre>
+<p>If you need to override the standard behaviour and explicitly set the encoding to use, then you can do that too.</p>
+<pre><code>&gt;&gt;&gt; r.encoding = 'ISO-8859-1'</code></pre>
+<h2 id="section-4">Binary Response Content</h2>
+<p>The response content can also be accessed as bytes, for non-text responses:</p>
+<pre><code>&gt;&gt;&gt; r.content
+b'&lt;!doctype html&gt;\n&lt;html&gt;\n&lt;head&gt;\n&lt;title&gt;Example Domain&lt;/title&gt;...'</code></pre>
+<p>Any <code>gzip</code> and <code>deflate</code> HTTP response encodings will automatically be decoded for you. If <code>brotlipy</code> is installed, then the <code>brotli</code> response encoding will be supported. If <code>zstandard</code> is installed, then <code>zstd</code> response encodings will also be supported.</p>
+<p>For example, to create an image from binary data returned by a request, you can use the following code:</p>
+<pre><code>&gt;&gt;&gt; from PIL import Image
+&gt;&gt;&gt; from io import BytesIO
+&gt;&gt;&gt; i = Image.open(BytesIO(r.content))</code></pre>
+<h2 id="section-5">JSON Response Content</h2>
+<p>Often Web API responses will be encoded as JSON.</p>
+<pre><code>&gt;&gt;&gt; r = httpx.get('https://api.github.com/events')
+&gt;&gt;&gt; r.json()
+[{u'repository': {u'open_issues': 0, u'url': 'https://github.com/...' ...  }}]</code></pre>
+<h2 id="section-6">Sending Form Encoded Data</h2>
+<p>Some types of HTTP requests, such as <code>POST</code> and <code>PUT</code> requests, can include data in the request body. One common way of including that is as form-encoded data, which is used for HTML forms.</p>
+<pre><code>&gt;&gt;&gt; data = {'key1': 'value1', 'key2': 'value2'}
+&gt;&gt;&gt; r = httpx.post("https://httpbin.org/post", data=data)
+&gt;&gt;&gt; print(r.text)
+{
+  ...
+  "form": {
+    "key2": "value2",
+    "key1": "value1"
+  },
+  ...
+}</code></pre>
+<p>Form encoded data can also include multiple values from a given key.</p>
+<pre><code>&gt;&gt;&gt; data = {'key1': ['value1', 'value2']}
+&gt;&gt;&gt; r = httpx.post("https://httpbin.org/post", data=data)
+&gt;&gt;&gt; print(r.text)
+{
+  ...
+  "form": {
+    "key1": [
+      "value1",
+      "value2"
+    ]
+  },
+  ...
+}</code></pre>
+<h2 id="section-7">Sending Multipart File Uploads</h2>
+<p>You can also upload files, using HTTP multipart encoding:</p>
+<pre><code>&gt;&gt;&gt; with open('report.xls', 'rb') as report_file:
+...     files = {'upload-file': report_file}
+...     r = httpx.post("https://httpbin.org/post", files=files)
+&gt;&gt;&gt; print(r.text)
+{
+  ...
+  "files": {
+    "upload-file": "&lt;... binary content ...&gt;"
+  },
+  ...
+}</code></pre>
+<p>You can also explicitly set the filename and content type, by using a tuple of items for the file value:</p>
+<pre><code>&gt;&gt;&gt; with open('report.xls', 'rb') as report_file:
+...     files = {'upload-file': ('report.xls', report_file, 'application/vnd.ms-excel')}
+...     r = httpx.post("https://httpbin.org/post", files=files)
+&gt;&gt;&gt; print(r.text)
+{
+  ...
+  "files": {
+    "upload-file": "&lt;... binary content ...&gt;"
+  },
+  ...
+}</code></pre>
+<p>If you need to include non-file data fields in the multipart form, use the <code>data=...</code> parameter:</p>
+<pre><code>&gt;&gt;&gt; data = {'message': 'Hello, world!'}
+&gt;&gt;&gt; with open('report.xls', 'rb') as report_file:
+...     files = {'file': report_file}
+...     r = httpx.post("https://httpbin.org/post", data=data, files=files)
+&gt;&gt;&gt; print(r.text)
+{
+  ...
+  "files": {
+    "file": "&lt;... binary content ...&gt;"
+  },
+  "form": {
+    "message": "Hello, world!",
+  },
+  ...
+}</code></pre>
+<h2 id="section-8">Sending JSON Encoded Data</h2>
+<p>Form encoded data is okay if all you need is a simple key-value data structure. For more complicated data structures you'll often want to use JSON encoding instead.</p>
+<pre><code>&gt;&gt;&gt; data = {'integer': 123, 'boolean': True, 'list': ['a', 'b', 'c']}
+&gt;&gt;&gt; r = httpx.post("https://httpbin.org/post", json=data)
+&gt;&gt;&gt; print(r.text)
+{
+  ...
+  "json": {
+    "boolean": true,
+    "integer": 123,
+    "list": [
+      "a",
+      "b",
+      "c"
+    ]
+  },
+  ...
+}</code></pre>
+<h2 id="section-9">Sending Binary Request Data</h2>
+<p>For other encodings, you should use the <code>content=...</code> parameter, passing either a <code>bytes</code> type or a generator that yields <code>bytes</code>.</p>
+<pre><code>&gt;&gt;&gt; content = b'Hello, world'
+&gt;&gt;&gt; r = httpx.post("https://httpbin.org/post", content=content)</code></pre>
+<p>You may also want to set a custom <code>Content-Type</code> header when uploading binary data.</p>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/encode/httpx/blob/e347fb5e93b91f7cf63a575f595f33db8d90fe20/docs/quickstart.md">https://github.com/encode/httpx/blob/e347fb5e93b91f7cf63a575f595f33db8d90fe20/docs/quickstart.md</a></li></ul></footer></body></html>

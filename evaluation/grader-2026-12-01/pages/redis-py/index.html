@@ -1,0 +1,122 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>redis-py — documentation excerpts</title></head><body><article><h1>redis-py — documentation excerpts</h1><h2 id="section-1">Asyncio Examples</h2>
+<p>All commands are coroutine functions.</p>
+<h2 id="section-2">Connecting and Disconnecting</h2>
+<p>Using asyncio Redis requires an explicit disconnect of the connection since there is no asyncio deconstructor magic method. By default, an internal connection pool is created on <code>redis.Redis()</code> and attached to the <code>Redis</code> instance. When calling <code>Redis.aclose</code> this internal connection pool closes automatically, which disconnects all connections.</p>
+<pre><code>import redis.asyncio as redis
+
+client = redis.Redis()
+print(f"Ping successful: {await client.ping()}")
+await client.aclose()</code></pre><p>If you create a custom <code>ConnectionPool</code> to be used by a single <code>Redis</code> instance, use the <code>Redis.from_pool</code> class method. The Redis client will take ownership of the connection pool. This will cause the pool to be disconnected along with the Redis instance. Disconnecting the connection pool simply disconnects all connections hosted in the pool.</p>
+<pre><code>import redis.asyncio as redis
+
+pool = redis.ConnectionPool.from_url("redis://localhost")
+client = redis.Redis.from_pool(pool)
+await client.aclose()</code></pre><p>However, if the <code>ConnectionPool</code> is to be shared by several <code>Redis</code> instances, you should use the <code>connection_pool</code> argument, and you may want to disconnect the connection pool explicitly.</p>
+<pre><code>import redis.asyncio as redis
+
+pool = redis.ConnectionPool.from_url("redis://localhost")
+client1 = redis.Redis(connection_pool=pool)
+client2 = redis.Redis(connection_pool=pool)
+await client1.aclose()
+await client2.aclose()
+await pool.aclose()</code></pre><p>Starting with redis-py 8.0, clients use RESP3 on the wire by default while keeping legacy RESP2-compatible Python response shapes. Set <code>protocol=3</code> explicitly when your application should receive RESP3-specific response shapes; set <code>protocol=2</code> to force RESP2 on the wire.</p>
+<pre><code>import redis.asyncio as redis
+
+client = redis.Redis(protocol=3)
+await client.aclose()
+await client.ping()</code></pre><h2 id="section-3">Transactions (Multi/Exec)</h2>
+<p>The aioredis.Redis.pipeline will return a aioredis.Pipeline object, which will buffer all commands in-memory and compile them into batches using the Redis Bulk String protocol. Additionally, each command will return the Pipeline instance, allowing you to chain your commands, i.e., p.set('foo', 1).set('bar', 2).mget('foo', 'bar').</p>
+<p>The commands will not be reflected in Redis until execute() is called &amp; awaited.</p>
+<p>Usually, when performing a bulk operation, taking advantage of a “transaction” (e.g., Multi/Exec) is to be desired, as it will also add a layer of atomicity to your bulk operation.</p>
+<pre><code>import redis.asyncio as redis
+
+r = await redis.from_url("redis://localhost")
+async with r.pipeline(transaction=True) as pipe:
+    ok1, ok2 = await (pipe.set("key1", "value1").set("key2", "value2").execute())
+assert ok1
+assert ok2</code></pre><h2 id="section-4">Pub/Sub Mode</h2>
+<p>Subscribing to specific channels:</p>
+<pre><code>import asyncio
+
+import redis.asyncio as redis
+
+STOPWORD = "STOP"
+
+
+async def reader(channel: redis.client.PubSub):
+    while True:
+        message = await channel.get_message(ignore_subscribe_messages=True, timeout=None)
+        if message is not None:
+            print(f"(Reader) Message Received: {message}")
+            if message["data"].decode() == STOPWORD:
+                print("(Reader) STOP")
+                break
+
+r = redis.from_url("redis://localhost")
+async with r.pubsub() as pubsub:
+    await pubsub.subscribe("channel:1", "channel:2")
+
+    future = asyncio.create_task(reader(pubsub))
+
+    await r.publish("channel:1", "Hello")
+    await r.publish("channel:2", "World")
+    await r.publish("channel:1", STOPWORD)
+
+    await future</code></pre><p>Subscribing to channels matching a glob-style pattern:</p>
+<pre><code>import asyncio
+
+import redis.asyncio as redis
+
+STOPWORD = "STOP"
+
+
+async def reader(channel: redis.client.PubSub):
+    while True:
+        message = await channel.get_message(ignore_subscribe_messages=True, timeout=None)
+        if message is not None:
+            print(f"(Reader) Message Received: {message}")
+            if message["data"].decode() == STOPWORD:
+                print("(Reader) STOP")
+                break
+
+
+r = await redis.from_url("redis://localhost")
+async with r.pubsub() as pubsub:
+    await pubsub.psubscribe("channel:*")
+
+    future = asyncio.create_task(reader(pubsub))
+
+    await r.publish("channel:1", "Hello")
+    await r.publish("channel:2", "World")
+    await r.publish("channel:1", STOPWORD)
+
+    await future</code></pre><h2 id="section-5">Sentinel Client</h2>
+<p>The Sentinel client requires a list of Redis Sentinel addresses to connect to and start discovering services.</p>
+<p>Calling aioredis.sentinel.Sentinel.master_for or aioredis.sentinel.Sentinel.slave_for methods will return Redis clients connected to specified services monitored by Sentinel.</p>
+<p>Sentinel client will detect failover and reconnect Redis clients automatically.</p>
+<pre><code>import asyncio
+
+from redis.asyncio.sentinel import Sentinel
+
+
+sentinel = Sentinel([("localhost", 26379), ("sentinel2", 26379)])
+r = sentinel.master_for("mymaster")
+
+ok = await r.set("key", "value")
+assert ok
+val = await r.get("key")
+assert val == b"value"</code></pre><h2 id="section-6">Connecting to Redis instances by specifying a URL scheme.</h2>
+<p>Parameters are passed to the following schemes, as parameters to the url scheme.</p>
+<p>Three URL schemes are supported:</p>
+<ul>
+<li><code>redis://</code> creates a TCP socket connection. https://www.iana.org/assignments/uri-schemes/prov/redis</li>
+<li><code>rediss://</code> creates a SSL wrapped TCP socket connection. https://www.iana.org/assignments/uri-schemes/prov/rediss</li>
+<li><code>unix://</code>: creates a Unix Domain Socket connection.</li>
+</ul>
+<pre><code>import redis.asyncio as redis
+url_connection = redis.from_url("redis://localhost:6379?decode_responses=True")
+url_connection.ping()</code></pre><p>To request RESP3-specific response shapes in a URL, append <code>protocol=3</code>.</p>
+<pre><code>import redis.asyncio as redis
+
+url_connection = redis.from_url("redis://localhost:6379?decode_responses=True&amp;protocol=3")
+url_connection.ping()</code></pre></article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/redis/redis-py/blob/b31c0666ec27f8b59a7d64b8d99821a96afe7770/docs/examples/asyncio_examples.ipynb">https://github.com/redis/redis-py/blob/b31c0666ec27f8b59a7d64b8d99821a96afe7770/docs/examples/asyncio_examples.ipynb</a></li></ul></footer></body></html>

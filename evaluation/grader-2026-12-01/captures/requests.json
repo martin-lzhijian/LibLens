@@ -1,0 +1,138 @@
+{
+  "captures": [
+    {
+      "artifacts": [
+        {
+          "artifact": {
+            "sha256": "31f4853a8b7e663936048687e0d6348988224eaced5d7fb719e56582bce0b79d",
+            "size": 13629
+          },
+          "label": "response",
+          "media_type": "text/html",
+          "ordinal": 0,
+          "role": "response"
+        },
+        {
+          "artifact": {
+            "sha256": "31f4853a8b7e663936048687e0d6348988224eaced5d7fb719e56582bce0b79d",
+            "size": 13629
+          },
+          "label": "primary",
+          "media_type": "text/html",
+          "ordinal": 1,
+          "role": "rendered"
+        }
+      ],
+      "browser": {
+        "chromium_version": "156.0.8078.4",
+        "playwright_version": "1.64.0",
+        "response_representation": "chromium-decoded-body"
+      },
+      "diagnostics": [],
+      "final_url": "http://127.0.0.1:8765/requests/index.html",
+      "headers": [
+        [
+          "content-length",
+          "13629"
+        ],
+        [
+          "content-type",
+          "text/html"
+        ]
+      ],
+      "id": "f5a7bdd265052825946fe8c6bacfd56686995e996df313f0d5bcc6f3a0a53a71",
+      "page_key": "guide",
+      "redirects": [],
+      "requested_url": "http://127.0.0.1:8765/requests/index.html",
+      "retrieved_at": "2026-12-01T16:45:16.637559+00:00",
+      "run_id": "5cb3a5c4-b453-49ce-8055-564fb4583a71",
+      "status": 200
+    }
+  ],
+  "evidence": [
+    {
+      "artifact": {
+        "sha256": "16ceb5ee3e0dc13aa9adf31a3ebbe45a1d965b8c2b9f72eaf84e5911e140ed95",
+        "size": 23
+      },
+      "label": "http://127.0.0.1:8765/robots.txt",
+      "media_type": "text/plain",
+      "ordinal": 0,
+      "role": "robots"
+    },
+    {
+      "artifact": {
+        "sha256": "bf6d07f095f712eee1ab6c192a19d37c3be47b1eb5a40990098cf8607029ff98",
+        "size": 179
+      },
+      "label": "http://127.0.0.1:8765/robots.txt#http-evidence",
+      "media_type": "application/json",
+      "ordinal": 1,
+      "role": "robots"
+    }
+  ],
+  "failures": [],
+  "finished_at": "2026-12-01T16:45:16.669663+00:00",
+  "run_id": "5cb3a5c4-b453-49ce-8055-564fb4583a71",
+  "schema_version": 1,
+  "spec": {
+    "capture": {
+      "locale": "en-US",
+      "max_attempts": 1,
+      "max_retry_after_seconds": 30.0,
+      "navigation_timeout_ms": 30000,
+      "request_interval_seconds": 0.0,
+      "timezone": "UTC",
+      "user_agent": "LibLens offline grader edition",
+      "viewport_height": 1000,
+      "viewport_width": 1440
+    },
+    "library": {
+      "attribution": "See local attribution: notices/requests--LICENSE, notices/requests--NOTICE, notices/requests--docs__themes_LICENSE",
+      "capability_tags": [
+        "http-client",
+        "requests",
+        "sessions",
+        "authentication"
+      ],
+      "category": "HTTP and networking",
+      "description": "Issue HTTP requests, send form data and inspect responses and timeouts.",
+      "license_evidence": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens. See source-inventory.json for exact inputs.",
+      "license_name": "Apache-2.0",
+      "license_url": "https://github.com/psf/requests/blob/3c7baaa05ab4aa49cc819ce3a819d260de19c157/LICENSE",
+      "name": "Requests",
+      "official_url": "http://127.0.0.1:8765/requests/",
+      "package_name": "requests",
+      "slug": "requests",
+      "version": "grader-2026-12-01"
+    },
+    "pages": [
+      {
+        "allowed_redirect_urls": [],
+        "expect_code": false,
+        "expected_markers": [
+          "Requests"
+        ],
+        "interactions": [],
+        "key": "guide",
+        "path": "index.html",
+        "purpose": "Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens."
+      }
+    ],
+    "profile": {
+      "article_selector": "article",
+      "name": "grader-local",
+      "readiness_timeout_ms": 20000,
+      "remove_selectors": [],
+      "resource_origins": [],
+      "resource_path_prefixes": []
+    },
+    "schema_version": 1,
+    "transform": {
+      "parser_version": "4.15.0",
+      "target_words": 260,
+      "version": "docs-v1"
+    }
+  },
+  "started_at": "2026-12-01T16:45:16.214673+00:00"
+}

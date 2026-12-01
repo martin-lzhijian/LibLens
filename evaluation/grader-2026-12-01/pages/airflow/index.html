@@ -1,0 +1,160 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Apache Airflow — documentation excerpts</title></head><body><article><h1>Apache Airflow — documentation excerpts</h1><h2 id="section-1">Architecture Overview</h2>
+<p>Airflow is a platform that lets you build and run <em>workflows</em>. A workflow is represented as a <code>Dag &lt;dags&gt;</code> (a Directed Acyclic Graph), and contains individual pieces of work called <code>tasks</code>, arranged with dependencies and data flows taken into account.</p>
+<p>A Dag specifies the dependencies between tasks, which defines the order in which to execute the tasks. Tasks describe what to do, be it fetching data, running analysis, triggering other systems, or more.</p>
+<p>Airflow itself is agnostic to what you're running - it will happily orchestrate and run anything, either with high-level support from one of our providers, or directly as a command using the shell or Python <code>operators</code>.</p>
+<h2 id="section-2">Airflow components</h2>
+<p>Airflow's architecture consists of multiple components. The following sections describe each component's function and whether they're required for a bare-minimum Airflow installation, or an optional component to achieve better Airflow extensibility, performance, and scalability.</p>
+<h3 id="section-3">Required components</h3>
+<p>A minimal Airflow installation consists of the following components:</p>
+<ul>
+<li><p>A <code>scheduler &lt;../administration-and-deployment/scheduler&gt;</code>, which handles both triggering scheduled workflows, and submitting <code>tasks</code> to the executor to run. The <code>executor &lt;executor/index&gt;</code>, is a configuration property of the <em>scheduler</em>, not a separate component and runs within the scheduler process. There are several executors available out of the box, and you can also write your own.</p></li>
+<li><p>A <em>Dag processor</em>, which parses Dag files from a <em>Dag bundle</em> and serializes them into the <em>metadata database</em>. More about processing Dag files can be found in <code>/administration-and-deployment/dagfile-processing</code></p></li>
+<li><p>A <em>Dag bundle</em>, which is configured for the <em>Dag processor</em> to parse Dag files from and allow <em>workers</em> to access the correct version of the Dag file. By default, this is a local folder on disk. More about Dag bundles can be found in <code>/administration-and-deployment/dag-bundles</code></p></li>
+<li><p>An <em>API Server</em>, which serves the REST API and presents a user interface to inspect, trigger and debug the behaviour of Dags and tasks. The API server is also used by <em>tasks</em> using the <em>task SDK</em> to communicate state back to Airflow, without requiring direct access to the <em>metadata database</em>.</p></li>
+<li><p>A <em>metadata database</em>, usually PostgreSQL or MySQL, which stores the state of tasks, Dags and variables.</p>
+<p>Setting up a metadata database is described in <code>/howto/set-up-database</code> and is required for Airflow to work.</p></li>
+</ul>
+<h3 id="section-4">Optional components</h3>
+<p>Some Airflow components are optional and can enable better extensibility, scalability, and performance in your Airflow:</p>
+<ul>
+<li>Optional <em>worker</em>, which executes the tasks given to it by the scheduler. In the basic installation worker might be part of the scheduler not a separate component. It can be run as a long running process in the <code>CeleryExecutor &lt;apache-airflow-providers-celery:celery_executor&gt;</code>, or as a POD in the <code>KubernetesExecutor &lt;apache-airflow-providers-cncf-kubernetes:kubernetes_executor&gt;</code>.</li>
+<li>Optional <em>triggerer</em>, which executes deferred tasks in an asyncio event loop. In basic installation where deferred tasks are not used, a triggerer is not necessary. More about deferring tasks can be found in <code>/authoring-and-scheduling/deferring</code>. Note that <code>Human-in-the-loop &lt;/tutorial/hitl&gt;</code> tasks wait in the scheduler-managed <code>awaiting_input</code> state and do not use the triggerer.</li>
+<li>Optional folder of <em>plugins</em>. Plugins are a way to extend Airflow's functionality (similar to installed packages). Plugins are read by the <em>scheduler</em>, <em>Dag processor</em>, <em>triggerer</em> and <em>API server</em>. More about plugins can be found in <code>/administration-and-deployment/plugins</code>.</li>
+</ul>
+<h2 id="section-5">Task execution architecture</h2>
+<p>The diagrams above show how Airflow's components are <em>deployed</em>. This section covers what you should expect to be running on a <em>worker</em> while tasks execute, so you can size workers for the memory and start-up cost that each concurrent task instance adds.</p>
+<p>A <em>worker</em> never runs task code in its own process. For every task instance it starts a <strong>new subprocess</strong>, supervises it, and tears it down once the task instance finishes. That is true whatever language the task is written in — only the kind of subprocess differs:</p>
+<ul>
+<li><strong>Python</strong> — a forked Python interpreter.</li>
+<li><strong>Java</strong> — a brand-new JVM instance.</li>
+<li><strong>Go</strong> — a brand-new process of the compiled task binary.</li>
+</ul>
+<p>Nothing is pooled or reused between task instances, so <em>N</em> concurrent task instances cost <em>N</em> subprocesses plus anything the task code itself spawns. Sizing a worker therefore means budgeting for the peak number of task instances it runs at once, not for the worker process alone.</p>
+<p>The worker process is also the only side that holds the task's short-lived credentials and talks to the <em>Execution API</em>, so the subprocess running the task code never reaches the metadata database directly, in any language.</p>
+<p>For how the worker drives each runtime internally — the wire protocol and sequence diagrams — see the task execution architecture developer guide.</p>
+<h2 id="section-6">Workloads</h2>
+<p>A Dag runs through a series of <code>tasks</code>, and there are three common types of task you will see:</p>
+<ul>
+<li><code>operators</code>, predefined tasks that you can string together quickly to build most parts of your Dags.</li>
+<li><code>sensors</code>, a special subclass of Operators which are entirely about waiting for an external event to happen.</li>
+<li>A <code>taskflow</code>-decorated <code>@task</code>, which is a custom Python function packaged up as a Task.</li>
+</ul>
+<p>Internally, these are all actually subclasses of Airflow's <code>BaseOperator</code>, and the concepts of Task and Operator are somewhat interchangeable, but it's useful to think of them as separate concepts - essentially, Operators and Sensors are <em>templates</em>, and when you call one in a Dag file, you're making a Task.</p>
+<h2 id="section-7">Control Flow</h2>
+<p><code>dags</code> are designed to be run many times, and multiple runs of them can happen in parallel. Dags are parameterized, always including an interval they are "running for" (the <code>data interval &lt;data-interval&gt;</code>), but with other optional parameters as well.</p>
+<p><code>tasks</code> have dependencies declared on each other. You'll see this in a Dag either using the <code>&gt;&gt;</code> and <code>&lt;&lt;</code> operators:</p>
+<pre><code>first_task &gt;&gt; [second_task, third_task]
+fourth_task &lt;&lt; third_task</code></pre>
+<p>Or, with the <code>set_upstream</code> and <code>set_downstream</code> methods:</p>
+<pre><code>first_task.set_downstream([second_task, third_task])
+fourth_task.set_upstream(third_task)</code></pre>
+<p>These dependencies are what make up the "edges" of the graph, and how Airflow works out which order to run your tasks in. By default, a task will wait for all of its upstream tasks to succeed before it runs, but this can be customized using features like <code>Branching &lt;concepts:branching&gt;</code>, <code>LatestOnly &lt;concepts:latest-only&gt;</code>, and <code>Trigger Rules &lt;concepts:trigger-rules&gt;</code>.</p>
+<p>To pass data between tasks you have three options:</p>
+<ul>
+<li><code>xcoms</code> ("Cross-communications"), a system where you can have tasks push and pull small bits of metadata.</li>
+<li>Uploading and downloading large files from a storage service (either one you run, or part of a public cloud)</li>
+<li>TaskFlow API automatically passes data between tasks via implicit <code>xcoms</code></li>
+</ul>
+<p>Airflow sends out Tasks to run on Workers as space becomes available, so there's no guarantee all the tasks in your Dag will run on the same worker or the same machine.</p>
+<p>As you build out your Dags, they are likely to get very complex, so Airflow provides several mechanisms for making this more sustainable, example <code>concepts:taskgroups</code> let you visually group tasks in the UI.</p>
+<p>There are also features for letting you easily pre-configure access to a central resource, like a datastore, in the form of <code>../authoring-and-scheduling/connections</code>, and for limiting concurrency, via <code>../administration-and-deployment/pools</code>.</p>
+<h2 id="section-8">Declaring a Dag</h2>
+<p>There are three ways to declare a Dag - either you can use <code>with</code> statement (context manager), which will add anything inside it to the Dag implicitly:</p>
+<pre><code>import datetime
+
+from airflow.sdk import DAG
+from airflow.providers.standard.operators.empty import EmptyOperator
+
+with DAG(
+    dag_id="my_dag_name",
+    start_date=datetime.datetime(2021, 1, 1),
+    schedule="@daily",
+):
+    EmptyOperator(task_id="task")</code></pre>
+<p>Or, you can use a standard constructor, passing the Dag into any operators you use:</p>
+<pre><code>import datetime
+
+from airflow.sdk import DAG
+from airflow.providers.standard.operators.empty import EmptyOperator
+
+my_dag = DAG(
+    dag_id="my_dag_name",
+    start_date=datetime.datetime(2021, 1, 1),
+    schedule="@daily",
+)
+EmptyOperator(task_id="task", dag=my_dag)</code></pre>
+<p>Or, you can use the <code>@dag</code> decorator to <code>turn a function into a Dag generator &lt;concepts-dag-decorator&gt;</code>:</p>
+<pre><code>import datetime
+
+from airflow.sdk import dag
+from airflow.providers.standard.operators.empty import EmptyOperator
+
+
+@dag(start_date=datetime.datetime(2021, 1, 1), schedule="@daily")
+def generate_dag():
+    EmptyOperator(task_id="task")
+
+
+generate_dag()</code></pre>
+<p>Dags are nothing without <code>tasks</code> to run, and those will usually come in the form of either <code>operators</code>, <code>sensors</code> or <code>taskflow</code>.</p>
+<h2 id="section-9">Task Dependencies</h2>
+<p>A Task/Operator does not usually live alone; it has dependencies on other tasks (those <em>upstream</em> of it), and other tasks depend on it (those <em>downstream</em> of it). Declaring these dependencies between tasks is what makes up the Dag structure.</p>
+<p>There are two main ways to declare individual task dependencies. The recommended one is to use the <code>&gt;&gt;</code> and <code>&lt;&lt;</code> operators:</p>
+<pre><code>first_task &gt;&gt; [second_task, third_task]
+third_task &lt;&lt; fourth_task</code></pre>
+<p>Or, you can also use the more explicit <code>set_upstream</code> and <code>set_downstream</code> methods:</p>
+<pre><code>first_task.set_downstream([second_task, third_task])
+third_task.set_upstream(fourth_task)</code></pre>
+<p>There are also shortcuts to declaring more complex dependencies. If you want to make a list of tasks depend on another list of tasks, you can't use either of the approaches above, so you need to use <code>cross_downstream</code>:</p>
+<pre><code>from airflow.sdk import cross_downstream
+
+# Replaces
+# [op1, op2] &gt;&gt; op3
+# [op1, op2] &gt;&gt; op4
+cross_downstream([op1, op2], [op3, op4])</code></pre>
+<p>And if you want to chain together dependencies, you can use <code>chain</code>:</p>
+<pre><code>from airflow.sdk import chain
+
+# Replaces op1 &gt;&gt; op2 &gt;&gt; op3 &gt;&gt; op4
+chain(op1, op2, op3, op4)
+
+# You can also do it dynamically
+chain(*[EmptyOperator(task_id=f"op{i}") for i in range(1, 6)])</code></pre>
+<p>Chain can also do <em>pairwise</em> dependencies for lists the same size (this is different from the <em>cross dependencies</em> created by <code>cross_downstream</code>!):</p>
+<pre><code>from airflow.sdk import chain
+
+# Replaces
+# op1 &gt;&gt; op2 &gt;&gt; op4 &gt;&gt; op6
+# op1 &gt;&gt; op3 &gt;&gt; op5 &gt;&gt; op6
+chain(op1, [op2, op3], [op4, op5], op6)</code></pre>
+<h2 id="section-10">Running Dags</h2>
+<p>Dags will run in one of two ways:</p>
+<blockquote>
+<ul>
+<li>When they are <em>triggered</em> either manually or via the API</li>
+<li>On a defined <em>schedule</em>, which is defined as part of the Dag</li>
+</ul>
+</blockquote>
+<p>Dags do not <em>require</em> a schedule, but it's very common to define one. You define it via the <code>schedule</code> argument, like this:</p>
+<pre><code>with DAG("my_daily_dag", schedule="@daily"):
+    ...</code></pre>
+<p>There are various valid values for the <code>schedule</code> argument:</p>
+<pre><code>with DAG("my_daily_dag", schedule="0 0 * * *"):
+    ...
+
+with DAG("my_one_time_dag", schedule="@once"):
+    ...
+
+with DAG("my_continuous_dag", schedule="@continuous"):
+    ...</code></pre>
+<p>Tip</p>
+<p>For more information different types of scheduling, see <code>/authoring-and-scheduling/index</code>.</p>
+<p>Every time you run a Dag, you are creating a new instance of that Dag which Airflow calls a <code>Dag Run &lt;dag-run&gt;</code>. Dag Runs can run in parallel for the same Dag, and each has a defined data interval, which identifies the period of data the tasks should operate on.</p>
+<p>As an example of why this is useful, consider writing a Dag that processes a daily set of experimental data. It's been rewritten, and you want to run it on the previous 3 months of data---no problem, since Airflow can <em>backfill</em> the Dag and run copies of it for every day in those previous 3 months, all at once.</p>
+<p>Those Dag Runs will all have been started on the same actual day, but each Dag Run will have one data interval covering a single day in that 3 month period, and that data interval is all the tasks, operators and sensors inside the Dag look at when they run.</p>
+<p>In much the same way a Dag instantiates into a Dag Run every time it's run, Tasks specified inside a Dag are also instantiated into <code>Task Instances &lt;concepts:task-instances&gt;</code> along with it.</p>
+<p>A Dag run will have a start date when it starts, and end date when it ends. This period describes the time when the Dag actually 'ran.' Aside from the Dag run's start and end date, there is another date called <em>logical date</em> (formally known as execution date), which describes the intended time a Dag run is scheduled or triggered. The reason why this is called <em>logical</em> is because of the abstract nature of it having multiple meanings, depending on the context of the Dag run itself.</p>
+<p>For example, if a Dag run is manually triggered by the user, its logical date would be the date and time of which the Dag run was triggered, and the value should be equal to Dag run's start date. However, when the Dag is being automatically scheduled, with certain schedule interval put in place, the logical date is going to indicate the time at which it marks the start of the data interval, where the Dag run's start date would then be the logical date + scheduled interval.</p>
+<p>Tip</p>
+<p>For more information on <code>logical date</code>, see <code>data-interval</code> and <code>faq:what-does-execution-date-mean</code>.</p>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/apache/airflow/blob/ed5836773e1165866737c8013a35143c2e6a0afc/airflow-core/docs/core-concepts/overview.rst">https://github.com/apache/airflow/blob/ed5836773e1165866737c8013a35143c2e6a0afc/airflow-core/docs/core-concepts/overview.rst</a></li><li><a href="https://github.com/apache/airflow/blob/ed5836773e1165866737c8013a35143c2e6a0afc/airflow-core/docs/core-concepts/dags.rst">https://github.com/apache/airflow/blob/ed5836773e1165866737c8013a35143c2e6a0afc/airflow-core/docs/core-concepts/dags.rst</a></li></ul></footer></body></html>

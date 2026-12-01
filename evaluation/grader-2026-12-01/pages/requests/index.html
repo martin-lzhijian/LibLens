@@ -1,0 +1,173 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Requests — documentation excerpts</title></head><body><article><h1>Requests — documentation excerpts</h1><h2 id="section-1">Make a Request</h2>
+<p>Making a request with Requests is very simple.</p>
+<p>Begin by importing the Requests module:</p>
+<pre><code>&gt;&gt;&gt; import requests</code></pre>
+<p>Now, let's try to get a webpage. For this example, let's get GitHub's public timeline:</p>
+<pre><code>&gt;&gt;&gt; r = requests.get('https://api.github.com/events')</code></pre>
+<p>Now, we have a <code>Response &lt;requests.Response&gt;</code> object called <code>r</code>. We can get all the information we need from this object.</p>
+<p>Requests' simple API means that all forms of HTTP request are as obvious. For example, this is how you make an HTTP POST request:</p>
+<pre><code>&gt;&gt;&gt; r = requests.post('https://httpbin.org/post', data={'key': 'value'})</code></pre>
+<p>Nice, right? What about the other HTTP request types: PUT, DELETE, HEAD and OPTIONS? These are all just as simple:</p>
+<pre><code>&gt;&gt;&gt; r = requests.put('https://httpbin.org/put', data={'key': 'value'})
+&gt;&gt;&gt; r = requests.delete('https://httpbin.org/delete')
+&gt;&gt;&gt; r = requests.head('https://httpbin.org/get')
+&gt;&gt;&gt; r = requests.options('https://httpbin.org/get')</code></pre>
+<p>That's all well and good, but it's also only the start of what Requests can do.</p>
+<h2 id="section-2">Passing Parameters In URLs</h2>
+<p>You often want to send some sort of data in the URL's query string. If you were constructing the URL by hand, this data would be given as key/value pairs in the URL after a question mark, e.g. <code>httpbin.org/get?key=val</code>. Requests allows you to provide these arguments as a dictionary of strings, using the <code>params</code> keyword argument. As an example, if you wanted to pass <code>key1=value1</code> and <code>key2=value2</code> to <code>httpbin.org/get</code>, you would use the following code:</p>
+<pre><code>&gt;&gt;&gt; payload = {'key1': 'value1', 'key2': 'value2'}
+&gt;&gt;&gt; r = requests.get('https://httpbin.org/get', params=payload)</code></pre>
+<p>You can see that the URL has been correctly encoded by printing the URL:</p>
+<pre><code>&gt;&gt;&gt; print(r.url)
+https://httpbin.org/get?key2=value2&amp;key1=value1</code></pre>
+<p>Note that any dictionary key whose value is <code>None</code> will not be added to the URL's query string.</p>
+<p>You can also pass a list of items as a value:</p>
+<pre><code>&gt;&gt;&gt; payload = {'key1': 'value1', 'key2': ['value2', 'value3']}
+
+&gt;&gt;&gt; r = requests.get('https://httpbin.org/get', params=payload)
+&gt;&gt;&gt; print(r.url)
+https://httpbin.org/get?key1=value1&amp;key2=value2&amp;key2=value3</code></pre>
+<h2 id="section-3">Response Content</h2>
+<p>We can read the content of the server's response. Consider the GitHub timeline again:</p>
+<pre><code>&gt;&gt;&gt; import requests
+
+&gt;&gt;&gt; r = requests.get('https://api.github.com/events')
+&gt;&gt;&gt; r.text
+'[{"repository":{"open_issues":0,"url":"https://github.com/...</code></pre>
+<p>Requests will automatically decode content from the server. Most unicode charsets are seamlessly decoded.</p>
+<p>When you make a request, Requests makes educated guesses about the encoding of the response based on the HTTP headers. The text encoding guessed by Requests is used when you access <code>r.text</code>. You can find out what encoding Requests is using, and change it, using the <code>r.encoding</code> property:</p>
+<pre><code>&gt;&gt;&gt; r.encoding
+'utf-8'
+&gt;&gt;&gt; r.encoding = 'ISO-8859-1'</code></pre>
+<p>If you change the encoding, Requests will use the new value of <code>r.encoding</code> whenever you call <code>r.text</code>. You might want to do this in any situation where you can apply special logic to work out what the encoding of the content will be. For example, HTML and XML have the ability to specify their encoding in their body. In situations like this, you should use <code>r.content</code> to find the encoding, and then set <code>r.encoding</code>. This will let you use <code>r.text</code> with the correct encoding.</p>
+<p>Requests will also use custom encodings in the event that you need them. If you have created your own encoding and registered it with the <code>codecs</code> module, you can simply use the codec name as the value of <code>r.encoding</code> and Requests will handle the decoding for you.</p>
+<h2 id="section-4">Binary Response Content</h2>
+<p>You can also access the response body as bytes, for non-text requests:</p>
+<pre><code>&gt;&gt;&gt; r.content
+b'[{"repository":{"open_issues":0,"url":"https://github.com/...</code></pre>
+<p>The <code>gzip</code> and <code>deflate</code> transfer-encodings are automatically decoded for you.</p>
+<p>The <code>br</code> transfer-encoding is automatically decoded for you if a Brotli library like brotli or brotlicffi is installed.</p>
+<p>For example, to create an image from binary data returned by a request, you can use the following code:</p>
+<pre><code>&gt;&gt;&gt; from PIL import Image
+&gt;&gt;&gt; from io import BytesIO
+
+&gt;&gt;&gt; i = Image.open(BytesIO(r.content))</code></pre>
+<h2 id="section-5">JSON Response Content</h2>
+<p>There's also a builtin JSON decoder, in case you're dealing with JSON data:</p>
+<pre><code>&gt;&gt;&gt; import requests
+
+&gt;&gt;&gt; r = requests.get('https://api.github.com/events')
+&gt;&gt;&gt; r.json()
+[{'repository': {'open_issues': 0, 'url': 'https://github.com/...</code></pre>
+<p>In case the JSON decoding fails, <code>r.json()</code> raises an exception. For example, if the response gets a 204 (No Content), or if the response contains invalid JSON, attempting <code>r.json()</code> raises <code>requests.exceptions.JSONDecodeError</code>. This wrapper exception provides interoperability for multiple exceptions that may be thrown by different python versions and json serialization libraries.</p>
+<p>It should be noted that the success of the call to <code>r.json()</code> does <strong>not</strong> indicate the success of the response. Some servers may return a JSON object in a failed response (e.g. error details with HTTP 500). Such JSON will be decoded and returned. To check that a request is successful, use <code>r.raise_for_status()</code> or check <code>r.status_code</code> is what you expect.</p>
+<h2 id="section-6">More complicated POST requests</h2>
+<p>Typically, you want to send some form-encoded data — much like an HTML form. To do this, simply pass a dictionary to the <code>data</code> argument. Your dictionary of data will automatically be form-encoded when the request is made:</p>
+<pre><code>&gt;&gt;&gt; payload = {'key1': 'value1', 'key2': 'value2'}
+
+&gt;&gt;&gt; r = requests.post('https://httpbin.org/post', data=payload)
+&gt;&gt;&gt; print(r.text)
+{
+  ...
+  "form": {
+    "key2": "value2",
+    "key1": "value1"
+  },
+  ...
+}</code></pre>
+<p>The <code>data</code> argument can also have multiple values for each key. This can be done by making <code>data</code> either a list of tuples or a dictionary with lists as values. This is particularly useful when the form has multiple elements that use the same key:</p>
+<pre><code>&gt;&gt;&gt; payload_tuples = [('key1', 'value1'), ('key1', 'value2')]
+&gt;&gt;&gt; r1 = requests.post('https://httpbin.org/post', data=payload_tuples)
+&gt;&gt;&gt; payload_dict = {'key1': ['value1', 'value2']}
+&gt;&gt;&gt; r2 = requests.post('https://httpbin.org/post', data=payload_dict)
+&gt;&gt;&gt; print(r1.text)
+{
+  ...
+  "form": {
+    "key1": [
+      "value1",
+      "value2"
+    ]
+  },
+  ...
+}
+&gt;&gt;&gt; # httpbin may embed non-deterministic metadata,
+&gt;&gt;&gt; # so we only compare our submitted data here.
+&gt;&gt;&gt; r1.json()['form'] == r2.json()['form']
+True</code></pre>
+<p>There are times that you may want to send data that is not form-encoded. If you pass in a <code>string</code> instead of a <code>dict</code>, that data will be posted directly.</p>
+<p>For example, the GitHub API v3 accepts JSON-Encoded POST/PATCH data:</p>
+<pre><code>&gt;&gt;&gt; import json
+
+&gt;&gt;&gt; url = 'https://api.github.com/some/endpoint'
+&gt;&gt;&gt; payload = {'some': 'data'}
+
+&gt;&gt;&gt; r = requests.post(url, data=json.dumps(payload))</code></pre>
+<p>Please note that the above code will NOT add the <code>Content-Type</code> header (so in particular it will NOT set it to <code>application/json</code>).</p>
+<p>If you need that header set and you don't want to encode the <code>dict</code> yourself, you can also pass it directly using the <code>json</code> parameter (added in version 2.4.2) and it will be encoded automatically:</p>
+<blockquote>
+<p>&gt;&gt;&gt; url = 'https://api.github.com/some/endpoint' &gt;&gt;&gt; payload = {'some': 'data'}</p>
+<p>&gt;&gt;&gt; r = requests.post(url, json=payload)</p>
+</blockquote>
+<p>Note, the <code>json</code> parameter is ignored if either <code>data</code> or <code>files</code> is passed.</p>
+<h2 id="section-7">Response Status Codes</h2>
+<p>We can check the response status code:</p>
+<pre><code>&gt;&gt;&gt; r = requests.get('https://httpbin.org/get')
+&gt;&gt;&gt; r.status_code
+200</code></pre>
+<p>Requests also comes with a built-in status code lookup object for easy reference:</p>
+<pre><code>&gt;&gt;&gt; r.status_code == requests.codes.ok
+True</code></pre>
+<p>If we made a bad request (a 4XX client error or 5XX server error response), we can raise it with <code>Response.raise_for_status() &lt;requests.Response.raise_for_status&gt;</code>:</p>
+<pre><code>&gt;&gt;&gt; bad_r = requests.get('https://httpbin.org/status/404')
+&gt;&gt;&gt; bad_r.status_code
+404
+
+&gt;&gt;&gt; bad_r.raise_for_status()
+Traceback (most recent call last):
+  File "requests/models.py", line 832, in raise_for_status
+    raise http_error
+requests.exceptions.HTTPError: 404 Client Error</code></pre>
+<p>But, since our <code>status_code</code> for <code>r</code> was <code>200</code>, when we call <code>raise_for_status()</code> we get:</p>
+<pre><code>&gt;&gt;&gt; r.raise_for_status()
+None</code></pre>
+<p>All is well.</p>
+<h2 id="section-8">Response Headers</h2>
+<p>We can view the server's response headers using a Python dictionary:</p>
+<pre><code>&gt;&gt;&gt; r.headers
+{
+    'content-encoding': 'gzip',
+    'transfer-encoding': 'chunked',
+    'connection': 'close',
+    'server': 'nginx/1.0.4',
+    'x-runtime': '148ms',
+    'etag': '"e1ca502697e5c9317743dc078f67693f"',
+    'content-type': 'application/json'
+}</code></pre>
+<p>The dictionary is special, though: it's made just for HTTP headers. According to RFC 7230, HTTP Header names are case-insensitive.</p>
+<p>So, we can access the headers using any capitalization we want:</p>
+<pre><code>&gt;&gt;&gt; r.headers['Content-Type']
+'application/json'
+
+&gt;&gt;&gt; r.headers.get('content-type')
+'application/json'</code></pre>
+<p>It is also special in that the server could have sent the same header multiple times with different values, but requests combines them so they can be represented in the dictionary within a single mapping, as per RFC 7230:</p>
+<blockquote>
+<p>A recipient MAY combine multiple header fields with the same field name into one "field-name: field-value" pair, without changing the semantics of the message, by appending each subsequent field value to the combined field value in order, separated by a comma.</p>
+</blockquote>
+<h2 id="section-9">Timeouts</h2>
+<p>You can tell Requests to stop waiting for a response after a given number of seconds with the <code>timeout</code> parameter. Nearly all production code should use this parameter in nearly all requests. Failure to do so can cause your program to hang indefinitely:</p>
+<pre><code>&gt;&gt;&gt; requests.get('https://github.com/', timeout=0.001)
+Traceback (most recent call last):
+  File "&lt;stdin&gt;", line 1, in &lt;module&gt;
+requests.exceptions.Timeout: HTTPConnectionPool(host='github.com', port=80): Request timed out. (timeout=0.001)</code></pre>
+<p>Note</p>
+<p><code>timeout</code> is not a time limit on the entire response download; rather, an exception is raised if the server has not issued a response for <code>timeout</code> seconds (more precisely, if no bytes have been received on the underlying socket for <code>timeout</code> seconds). If no timeout is specified explicitly, requests do not time out.</p>
+<h2 id="section-10">Errors and Exceptions</h2>
+<p>In the event of a network problem (e.g. DNS failure, refused connection, etc), Requests will raise a <code>~requests.exceptions.ConnectionError</code> exception.</p>
+<p><code>Response.raise_for_status() &lt;requests.Response.raise_for_status&gt;</code> will raise an <code>~requests.exceptions.HTTPError</code> if the HTTP request returned an unsuccessful status code.</p>
+<p>If a request times out, a <code>~requests.exceptions.Timeout</code> exception is raised.</p>
+<p>If a request exceeds the configured number of maximum redirections, a <code>~requests.exceptions.TooManyRedirects</code> exception is raised.</p>
+<p>All exceptions that Requests explicitly raises inherit from <code>requests.exceptions.RequestException</code>.</p>
+<p>Ready for more? Check out the <code>advanced &lt;advanced&gt;</code> section.</p>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/psf/requests/blob/3c7baaa05ab4aa49cc819ce3a819d260de19c157/docs/user/quickstart.rst">https://github.com/psf/requests/blob/3c7baaa05ab4aa49cc819ce3a819d260de19c157/docs/user/quickstart.rst</a></li></ul></footer></body></html>

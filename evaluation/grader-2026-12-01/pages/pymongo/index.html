@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>PyMongo — documentation excerpts</title></head><body><article><h1>PyMongo — documentation excerpts</h1><h2 id="section-1">About</h2>
+<p>The PyMongo distribution contains tools for interacting with MongoDB database from Python. The <code>bson</code> package is an implementation of the BSON format for Python. The <code>pymongo</code> package is a native Python driver for MongoDB, offering both synchronous and asynchronous APIs. The <code>gridfs</code> package is a gridfs implementation on top of <code>pymongo</code>.</p>
+<p>PyMongo supports MongoDB 4.4, 5.0, 6.0, 7.0, 8.0, and 9.0. PyMongo follows semantic versioning for its releases.</p>
+<h2 id="section-2">Examples</h2>
+<p>Here's a basic example (for more see the <em>examples</em> section of the docs):</p>
+<pre><code>&gt;&gt;&gt; import pymongo
+&gt;&gt;&gt; client = pymongo.MongoClient("localhost", 27017)
+&gt;&gt;&gt; db = client.test
+&gt;&gt;&gt; db.name
+'test'
+&gt;&gt;&gt; db.my_collection
+Collection(Database(MongoClient('localhost', 27017), 'test'), 'my_collection')
+&gt;&gt;&gt; db.my_collection.insert_one({"x": 10}).inserted_id
+ObjectId('4aba15ebe23f6b53b0000000')
+&gt;&gt;&gt; db.my_collection.insert_one({"x": 8}).inserted_id
+ObjectId('4aba160ee23f6b543e000000')
+&gt;&gt;&gt; db.my_collection.insert_one({"x": 11}).inserted_id
+ObjectId('4aba160ee23f6b543e000002')
+&gt;&gt;&gt; db.my_collection.find_one()
+{'x': 10, '_id': ObjectId('4aba15ebe23f6b53b0000000')}
+&gt;&gt;&gt; for item in db.my_collection.find():
+...     print(item["x"])
+10
+8
+11
+&gt;&gt;&gt; db.my_collection.create_index("x")
+'x_1'
+&gt;&gt;&gt; for item in db.my_collection.find().sort("x", pymongo.ASCENDING):
+...     print(item["x"])
+8
+10
+11
+&gt;&gt;&gt; [item["x"] for item in db.my_collection.find().limit(2).skip(1)]
+[8, 11]</code></pre>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/mongodb/mongo-python-driver/blob/4f7f34df583e1e2e2c3bbb6b30ebe3d83c57fb23/README.md">https://github.com/mongodb/mongo-python-driver/blob/4f7f34df583e1e2e2c3bbb6b30ebe3d83c57fb23/README.md</a></li></ul></footer></body></html>

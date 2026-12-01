@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>jsonschema — documentation excerpts</title></head><body><article><h1>jsonschema — documentation excerpts</h1><h2 id="section-1">JSON (Schema) Referencing</h2>
+<p>The JSON Schema <code>$ref</code> and <code>$dynamicRef</code> keywords allow schema authors to combine multiple schemas (or subschemas) together for reuse or deduplication.</p>
+<p>The referencing &lt;referencing:index&gt; library was written in order to provide a simple, well-behaved and well-tested implementation of this kind of reference resolution1. It has its own documentation which is worth reviewing &lt;referencing:intro&gt;, but this page serves as an introduction which is tailored specifically to JSON Schema, and even more specifically to how to configure referencing &lt;referencing:index&gt; for use with Validator objects in order to customize the behavior of the <code>$ref</code> keyword and friends in your schemas.</p>
+<p>Configuring jsonschema for custom referencing behavior is essentially a two step process:</p>
+<blockquote>
+<ul>
+<li>Create a referencing.Registry object that behaves the way you wish</li>
+<li>Pass the referencing.Registry to your Validator when instantiating it</li>
+</ul>
+</blockquote>
+<p>The examples below essentially follow these two steps.</p>
+<h2 id="section-2">Introduction to the referencing &lt;referencing:index&gt; API</h2>
+<p>There are 3 main objects to be aware of in the referencing API:</p>
+<blockquote>
+<ul>
+<li>referencing.Registry, which represents a specific immutable set of JSON Schemas (either in-memory or retrievable)</li>
+<li>referencing.Specification, which represents a specific <em>version</em> of the JSON Schema specification, which can have differing referencing behavior. JSON Schema-specific specifications live in the referencing.jsonschema module and are named like referencing.jsonschema.DRAFT202012.</li>
+<li>referencing.Resource, which represents a specific JSON Schema (often a Python dict) <em>along</em> with a specific referencing.Specification it is to be interpreted under.</li>
+</ul>
+</blockquote>
+<p>As a concrete example, the simple schema <code>{"type": "integer"}</code> may be interpreted as a schema under either Draft 2020-12 or Draft 4 of the JSON Schema specification (amongst others); in draft 2020-12, the float <code>2.0</code> must be considered an integer, whereas in draft 4, it potentially is not. If you mean the former (i.e. to associate this schema with draft 2020-12), you'd use <code>referencing.Resource(contents={"type": "integer"}, specification=referencing.jsonschema.DRAFT202012)</code>, whereas for the latter you'd use referencing.jsonschema.DRAFT4.</p>
+<p>the JSON Schema <code>$schema</code> keyword</p>
+<p>Which should generally be used to remove all ambiguity and identify <em>internally</em> to the schema what version it is written for.</p>
+<p>A schema may be identified via one or more URIs, either because they contain an <code>$id</code> keyword (in suitable versions of the JSON Schema specification) which indicates their canonical URI, or simply because you wish to externally associate a URI with the schema, regardless of whether it contains an <code>$id</code> keyword. You could add the aforementioned simple schema to a referencing.Registry by creating an empty registry and then identifying it via some URI:</p>
+<p>from referencing import Registry, Resource from referencing.jsonschema import DRAFT202012 schema = Resource(contents={"type": "integer"}, specification=DRAFT202012) registry = Registry().with_resource(uri="http://example.com/my/schema", resource=schema) print(registry)</p>
+<p>&lt;Registry (1 uncrawled resource)&gt;</p>
+<p>Note</p>
+<p>referencing.Registry is an entirely immutable object. All of its methods which add schemas (resources) to itself return <em>new</em> registry objects containing the added schemas.</p>
+<p>You could also confirm your schema is in the registry if you'd like, via referencing.Registry.contents, which will show you the contents of a resource at a given URI:</p>
+<p>print(registry.contents("http://example.com/my/schema"))</p>
+<p>{'type': 'integer'}</p>
+<p>For further details, see the referencing documentation &lt;referencing:intro&gt;.</p>
+<h2 id="section-3">Common Scenarios</h2>
+<h3 id="section-4">Making Additional In-Memory Schemas Available</h3>
+<p>The most common scenario one is likely to encounter is the desire to include a small number of additional in-memory schemas, making them available for use during validation.</p>
+<p>For instance, imagine the below schema for non-negative integers:</p>
+<pre><code>{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "integer",
+  "minimum": 0
+}</code></pre>
+<p>We may wish to have other schemas we write be able to make use of this schema, and refer to it as <code>http://example.com/nonneg-int-schema</code> and/or as <code>urn:nonneg-integer-schema</code>.</p>
+<p>To do so we make use of APIs from the referencing library to create a referencing.Registry which maps the URIs above to this schema:</p>
+<p>from referencing import Registry, Resource schema = Resource.from_contents( { "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "integer", "minimum": 0, }, ) registry = Registry().with_resources( [ ("http://example.com/nonneg-int-schema", schema), ("urn:nonneg-integer-schema", schema), ], )</p>
+<p>What's above is likely mostly self-explanatory, other than the presence of the referencing.Resource.from_contents function. Its purpose is to convert a piece of "opaque" JSON (or really a Python dict containing deserialized JSON) into an object which indicates what <em>version</em> of JSON Schema the schema is meant to be interpreted under. Calling it will inspect a <code>$schema</code> keyword present in the given schema and use that to associate the JSON with an appropriate specification &lt;referencing.Specification&gt;. If your schemas do not contain <code>$schema</code> dialect identifiers, and you intend for them to be interpreted always under a specific dialect -- say Draft 2020-12 of JSON Schema -- you may instead use e.g.:</p>
+<p>from referencing import Registry, Resource from referencing.jsonschema import DRAFT202012 schema = DRAFT202012.create_resource({"type": "integer", "minimum": 0}) registry = Registry().with_resources( [ ("http://example.com/nonneg-int-schema", schema), ("urn:nonneg-integer-schema", schema), ], )</p>
+<p>which has the same functional effect.</p>
+<p>You can now pass this registry to your Validator, which allows a schema passed to it to make use of the aforementioned URIs to refer to our non-negative integer schema. Here for instance is an example which validates that instances are JSON objects with non-negative integral values:</p>
+<p>from jsonschema import Draft202012Validator validator = Draft202012Validator( { "type": "object", "additionalProperties": {"$ref": "urn:nonneg-integer-schema"}, }, registry=registry, # the critical argument, our registry from above ) validator.validate({"foo": 37}) assert not validator.is_valid({"foo": -37}) # Uh oh!</p>
+<ol>
+<li><p>One that in fact is independent of this jsonschema library itself, and may some day be used by other tools or implementations.↩︎</p></li>
+</ol>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/python-jsonschema/jsonschema/blob/64b62de5df4ec52d7679c770427329e86a22c395/docs/referencing.rst">https://github.com/python-jsonschema/jsonschema/blob/64b62de5df4ec52d7679c770427329e86a22c395/docs/referencing.rst</a></li></ul></footer></body></html>

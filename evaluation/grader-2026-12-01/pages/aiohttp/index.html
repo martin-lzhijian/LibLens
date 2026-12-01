@@ -1,0 +1,137 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>aiohttp — documentation excerpts</title></head><body><article><h1>aiohttp — documentation excerpts</h1><h2 id="section-1">Make a Request</h2>
+<p>Begin by importing the aiohttp module, and asyncio:</p>
+<pre><code>import aiohttp
+import asyncio</code></pre>
+<p>Now, let's try to get a web-page. For example let's query <code>http://httpbin.org/get</code>:</p>
+<pre><code>async def main():
+    async with aiohttp.ClientSession() as session:
+        async with session.get('http://httpbin.org/get') as resp:
+            print(resp.status)
+            print(await resp.text())
+
+asyncio.run(main())</code></pre>
+<p>Now, we have a <code>ClientSession</code> called <code>session</code> and a <code>ClientResponse</code> object called <code>resp</code>. We can get all the information we need from the response. The mandatory parameter of <code>ClientSession.get</code> coroutine is an HTTP <em>url</em> (<code>str</code> or class:`yarl.URL` instance).</p>
+<p>In order to make an HTTP POST request use <code>ClientSession.post</code> coroutine:</p>
+<pre><code>session.post('http://httpbin.org/post', data=b'data')</code></pre>
+<p>Other HTTP methods are available as well:</p>
+<pre><code>session.put('http://httpbin.org/put', data=b'data')
+session.delete('http://httpbin.org/delete')
+session.head('http://httpbin.org/get')
+session.options('http://httpbin.org/get')
+session.patch('http://httpbin.org/patch', data=b'data')</code></pre>
+<p>To make several requests to the same site more simple, the parameter <code>base_url</code> of <code>ClientSession</code> constructor can be used. For example to request different endpoints of <code>http://httpbin.org</code> can be used the following code:</p>
+<pre><code>async with aiohttp.ClientSession('http://httpbin.org') as session:
+    async with session.get('/get'):
+        pass
+    async with session.post('/post', data=b'data'):
+        pass
+    async with session.put('/put', data=b'data'):
+        pass</code></pre>
+<p>Note</p>
+<p>Don't create a session per request. Most likely you need a session per application which performs all requests together.</p>
+<p>More complex cases may require a session per site, e.g. one for Github and other one for Facebook APIs. Anyway making a session for every request is a <strong>very bad</strong> idea.</p>
+<p>A session contains a connection pool inside. Connection reusage and keep-alive (both are on by default) may speed up total performance.</p>
+<p>You may find more information about creating persistent sessions in <code>aiohttp-persistent-session</code>.</p>
+<p>A session context manager usage is not mandatory but <code>await session.close()</code> method should be called in this case, e.g.:</p>
+<pre><code>session = aiohttp.ClientSession()
+async with session.get('...'):
+    # ...
+await session.close()</code></pre>
+<h2 id="section-2">Passing Parameters In URLs</h2>
+<p>You often want to send some sort of data in the URL's query string. If you were constructing the URL by hand, this data would be given as key/value pairs in the URL after a question mark, e.g. <code>httpbin.org/get?key=val</code>. aiohttp allows you to provide these arguments as a <code>dict</code>, using the <code>params</code> keyword argument. As an example, if you wanted to pass <code>key1=value1</code> and <code>key2=value2</code> to <code>httpbin.org/get</code>, you would use the following code:</p>
+<pre><code>params = {'key1': 'value1', 'key2': 'value2'}
+async with session.get('http://httpbin.org/get',
+                       params=params) as resp:
+    expect = 'http://httpbin.org/get?key1=value1&amp;key2=value2'
+    assert str(resp.url) == expect</code></pre>
+<p>You can see that the URL has been correctly encoded by printing the URL.</p>
+<p>For sending data with multiple values for the same key <code>~multidict.MultiDict</code> may be used; the library support nested lists (<code>{'key': ['value1', 'value2']}</code>) alternative as well.</p>
+<p>It is also possible to pass a list of 2 item tuples as parameters, in that case you can specify multiple values for each key:</p>
+<pre><code>params = [('key', 'value1'), ('key', 'value2')]
+async with session.get('http://httpbin.org/get',
+                       params=params) as r:
+    expect = 'http://httpbin.org/get?key=value2&amp;key=value1'
+    assert str(r.url) == expect</code></pre>
+<p>You can also pass <code>str</code> content as param. The value is used as a query string, but passing <code>params</code> does not disable URL canonicalization. Note that <code>+</code> is not encoded:</p>
+<pre><code>async with session.get('http://httpbin.org/get',
+                       params='key=value+1') as r:
+        assert str(r.url) == 'http://httpbin.org/get?key=value+1'</code></pre>
+<p>Note</p>
+<p><em>aiohttp</em> internally performs URL canonicalization before sending request.</p>
+<p>Canonicalization encodes <em>host</em> part by <code>IDNA</code> codec and applies <code>requoting</code> to <em>path</em> and <em>query</em> parts.</p>
+<p>For example <code>URL('http://example.com/путь/%30?a=%31')</code> is converted to <code>URL('http://example.com/%D0%BF%D1%83%D1%82%D1%8C/0?a=1')</code>.</p>
+<p>Sometimes canonicalization is not desirable if server accepts exact representation and does not requote URL itself.</p>
+<p>To disable canonicalization use <code>encoded=True</code> parameter for URL construction:</p>
+<pre><code>await session.get(
+    URL('http://example.com/%30', encoded=True))</code></pre>
+<p>Warning</p>
+<p>Passing <em>params</em> overrides <code>encoded=True</code>. Never use both options if you need to preserve exact query-string bytes. Build the full URL (including query) instead.</p>
+<h2 id="section-3">Response Content and Status Code</h2>
+<p>We can read the content of the server's response and its status code. Consider the GitHub time-line again:</p>
+<pre><code>async with session.get('https://api.github.com/events') as resp:
+    print(resp.status)
+    print(await resp.text())</code></pre>
+<p>prints out something like:</p>
+<pre><code>200
+'[{"created_at":"2015-06-12T14:06:22Z","public":true,"actor":{...</code></pre>
+<p><code>aiohttp</code> automatically decodes the content from the server. You can specify custom encoding for the <code>~ClientResponse.text</code> method:</p>
+<pre><code>await resp.text(encoding='windows-1251')</code></pre>
+<h2 id="section-4">Binary Response Content</h2>
+<p>You can also access the response body as bytes, for non-text requests:</p>
+<pre><code>print(await resp.read())</code></pre>
+<pre><code>b'[{"created_at":"2015-06-12T14:06:22Z","public":true,"actor":{...</code></pre>
+<p>The <code>gzip</code> and <code>deflate</code> transfer-encodings are automatically decoded for you.</p>
+<p>You can enable <code>brotli</code> transfer-encodings support, just install Brotli or brotlicffi.</p>
+<p>You can enable <code>zstd</code> transfer-encodings support, install backports.zstd. If you are using Python &gt;= 3.14, no dependency should be required.</p>
+<h2 id="section-5">JSON Request</h2>
+<p>Any of session's request methods like <code>request</code>, <code>ClientSession.get</code>, <code>ClientSession.post</code> etc. accept json parameter:</p>
+<pre><code>async with aiohttp.ClientSession() as session:
+    await session.post(url, json={'test': 'object'})</code></pre>
+<p>By default session uses python's standard <code>json</code> module for serialization. But it is possible to use a different <code>serializer</code>. <code>ClientSession</code> accepts <code>json_serialize</code> and <code>json_serialize_bytes</code> parameters:</p>
+<pre><code>import orjson
+
+async with aiohttp.ClientSession(
+        json_serialize_bytes=orjson.dumps) as session:
+    await session.post(url, json={'test': 'object'})</code></pre>
+<p>Note</p>
+<p><code>orjson</code> library is faster than standard <code>json</code> and is actively maintained. Since <code>orjson.dumps</code> returns <code>bytes</code>, pass it via the <code>json_serialize_bytes</code> parameter to avoid unnecessary encoding/decoding overhead.</p>
+<h2 id="section-6">JSON Response Content</h2>
+<p>There's also a built-in JSON decoder, in case you're dealing with JSON data:</p>
+<pre><code>async with session.get('https://api.github.com/events') as resp:
+    print(await resp.json())</code></pre>
+<p>In case that JSON decoding fails, <code>~ClientResponse.json</code> will raise an exception. It is possible to specify custom encoding and decoder functions for the <code>~ClientResponse.json</code> call.</p>
+<p>Note</p>
+<p>The methods above reads the whole response body into memory. If you are planning on reading lots of data, consider using the streaming response method documented below.</p>
+<h2 id="section-7">Streaming Response Content</h2>
+<p>While methods <code>~ClientResponse.read</code>, <code>~ClientResponse.json</code> and <code>~ClientResponse.text</code> are very convenient you should use them carefully. All these methods load the whole response in memory. For example if you want to download several gigabyte sized files, these methods will load all the data in memory. Instead you can use the <code>~ClientResponse.content</code> attribute. It is an instance of the <code>aiohttp.StreamReader</code> class. The <code>gzip</code> and <code>deflate</code> transfer-encodings are automatically decoded for you:</p>
+<pre><code>async with session.get('https://api.github.com/events') as resp:
+    await resp.content.read(10)</code></pre>
+<p>In general, however, you should use a pattern like this to save what is being streamed to a file:</p>
+<pre><code>with open(filename, 'wb') as fd:
+    async for chunk in resp.content.iter_chunked(chunk_size):
+        fd.write(chunk)</code></pre>
+<p>It is not possible to use <code>~ClientResponse.read</code>, <code>~ClientResponse.json</code> and <code>~ClientResponse.text</code> after explicit reading from <code>~ClientResponse.content</code>.</p>
+<h2 id="section-8">More complicated POST requests</h2>
+<p>Typically, you want to send some form-encoded data -- much like an HTML form. To do this, simply pass a dictionary to the <em>data</em> argument. Your dictionary of data will automatically be form-encoded when the request is made:</p>
+<pre><code>payload = {'key1': 'value1', 'key2': 'value2'}
+async with session.post('http://httpbin.org/post',
+                        data=payload) as resp:
+    print(await resp.text())</code></pre>
+<pre><code>{
+  ...
+  "form": {
+    "key2": "value2",
+    "key1": "value1"
+  },
+  ...
+}</code></pre>
+<p>If you want to send data that is not form-encoded you can do it by passing a <code>bytes</code> instead of a <code>dict</code>. This data will be posted directly and content-type set to 'application/octet-stream' by default:</p>
+<pre><code>async with session.post(url, data=b'\x00Binary-data\x00') as resp:
+    ...</code></pre>
+<p>If you want to send JSON data:</p>
+<pre><code>async with session.post(url, json={'example': 'test'}) as resp:
+    ...</code></pre>
+<p>To send text with appropriate content-type just use <code>data</code> argument:</p>
+<pre><code>async with session.post(url, data='Тест') as resp:
+    ...</code></pre>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/aio-libs/aiohttp/blob/b958ef9e5e34a92b3b23096c8a27a02780d3219e/docs/client_quickstart.rst">https://github.com/aio-libs/aiohttp/blob/b958ef9e5e34a92b3b23096c8a27a02780d3219e/docs/client_quickstart.rst</a></li></ul></footer></body></html>

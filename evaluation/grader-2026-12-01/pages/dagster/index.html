@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Dagster — documentation excerpts</title></head><body><article><h1>Dagster — documentation excerpts</h1><p>Welcome to Dagster! In this guide, we'll cover:</p>
+<ul>
+<li>Setting up a basic Dagster project using Dagster OSS for local development</li>
+<li>Creating a single Dagster asset that encapsulates the entire Extract, Transform, and Load (ETL) process</li>
+<li>Using Dagster's UI to monitor and execute your pipeline</li>
+<li>Deploying your changes to the cloud</li>
+</ul>
+<h2 id="section-1">Step 2: Scaffold an assets file</h2>
+<p>Use the <code>dg scaffold defs</code> command to generate an assets file on the command line:</p>
+<pre><code>dg scaffold defs dagster.asset assets.py</code></pre>
+<p>This will add a new file <code>assets.py</code> to the <code>defs</code> directory:</p>
+<pre><code>src
+└── dagster_quickstart
+   ├── __init__.py
+   └── defs
+      ├── __init__.py
+      └── assets.py</code></pre>
+<h2 id="section-2">Step 5: Run your pipeline</h2>
+<ol>
+<li><p>In the terminal, navigate to your project's root directory and run:</p>
+<pre><code>dg dev</code></pre></li>
+<li><p>Open your web browser and navigate to http://localhost:3000, where you should see the Dagster UI:</p>
+</li>
+<li><p>In the top navigation, click the <strong>Assets</strong> tab, then click <strong>View lineage</strong>:</p>
+</li>
+<li><p>To run the pipeline, click <strong>Materialize</strong>:</p></li>
+</ol>
+<pre><code>import pandas as pd
+
+import dagster as dg
+
+sample_data_file = "src/dagster_quickstart/defs/data/sample_data.csv"
+processed_data_file = "src/dagster_quickstart/defs/data/processed_data.csv"
+
+
+@dg.asset
+def processed_data():
+    ## Read data from the CSV
+    df = pd.read_csv(sample_data_file)
+
+    ## Add an age_group column based on the value of age
+    df["age_group"] = pd.cut(
+        df["age"], bins=[0, 30, 40, 100], labels=["Young", "Middle", "Senior"]
+    )
+
+    ## Save processed data
+    df.to_csv(processed_data_file, index=False)
+    return "Data loaded successfully"</code></pre><p>import ScaffoldAsset from '@site/docs/partials/_ScaffoldAsset.md';</p>
+<h2 id="section-3">Defining basic dependencies</h2>
+<p>You can define a dependency between two assets by passing the upstream asset to the <code>deps</code> parameter in the downstream asset's <code>@asset</code> decorator.</p>
+<p>In this example, the asset <code>sugary_cereals</code> creates a new table (<code>sugary_cereals</code>) by selecting records from the <code>cereals</code> table. Then the asset <code>shopping_list</code> creates a new table (<code>shopping_list</code>) by selecting records from <code>sugary_cereals</code>:</p>
+<p>/defs/assets.py" /&gt;</p>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/dagster-io/dagster/blob/21af8cccb8dac09e78454cbfc8818c91c3edfa58/docs/docs/getting-started/quickstart.md">https://github.com/dagster-io/dagster/blob/21af8cccb8dac09e78454cbfc8818c91c3edfa58/docs/docs/getting-started/quickstart.md</a></li><li><a href="https://github.com/dagster-io/dagster/blob/21af8cccb8dac09e78454cbfc8818c91c3edfa58/examples/docs_snippets/docs_snippets/getting_started/quickstart/assets.py">https://github.com/dagster-io/dagster/blob/21af8cccb8dac09e78454cbfc8818c91c3edfa58/examples/docs_snippets/docs_snippets/getting_started/quickstart/assets.py</a></li><li><a href="https://github.com/dagster-io/dagster/blob/21af8cccb8dac09e78454cbfc8818c91c3edfa58/docs/docs/guides/build/assets/defining-assets-with-asset-dependencies.md">https://github.com/dagster-io/dagster/blob/21af8cccb8dac09e78454cbfc8818c91c3edfa58/docs/docs/guides/build/assets/defining-assets-with-asset-dependencies.md</a></li></ul></footer></body></html>

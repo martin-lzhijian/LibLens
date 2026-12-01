@@ -1,0 +1,333 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>pdfplumber — documentation excerpts</title></head><body><article><h1>pdfplumber — documentation excerpts</h1><h2 id="section-1">Python library</h2>
+<h3 id="section-2">Basic example</h3>
+<pre><code>import pdfplumber
+
+with pdfplumber.open("path/to/file.pdf") as pdf:
+    first_page = pdf.pages[0]
+    print(first_page.chars[0])</code></pre>
+<h3 id="section-3">Loading a PDF</h3>
+<p>To start working with a PDF, call <code>pdfplumber.open(x)</code>, where <code>x</code> can be a:</p>
+<ul>
+<li>path to your PDF file</li>
+<li>file object, loaded as bytes</li>
+<li>file-like object, loaded as bytes</li>
+</ul>
+<p>The <code>open</code> method returns an instance of the <code>pdfplumber.PDF</code> class.</p>
+<p>To load a password-protected PDF, pass the <code>password</code> keyword argument, e.g., <code>pdfplumber.open("file.pdf", password = "test")</code>.</p>
+<p>To set layout analysis parameters to <code>pdfminer.six</code>'s layout engine, pass the <code>laparams</code> keyword argument, e.g., <code>pdfplumber.open("file.pdf", laparams = { "line_overlap": 0.7 })</code>.</p>
+<p>To pre-normalize Unicode text, pass <code>unicode_norm=...</code>, where <code>...</code> is one of the four Unicode normalization forms: <code>"NFC"</code>, <code>"NFD"</code>, <code>"NFKC"</code>, or <code>"NFKD"</code>.</p>
+<p>Invalid metadata values are treated as a warning by default. If that is not intended, pass <code>strict_metadata=True</code> to the <code>open</code> method and <code>pdfplumber.open</code> will raise an exception if it is unable to parse the metadata.</p>
+<h3 id="section-4">The <code>pdfplumber.PDF</code> class</h3>
+<p>The top-level <code>pdfplumber.PDF</code> class represents a single PDF and has two main properties:</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.metadata</code></td>
+<td>A dictionary of metadata key/value pairs, drawn from the PDF's <code>Info</code> trailers. Typically includes "CreationDate," "ModDate," "Producer," et cetera.</td>
+</tr>
+<tr>
+<td><code>.pages</code></td>
+<td>A list containing one <code>pdfplumber.Page</code> instance per page loaded.</td>
+</tr>
+</tbody>
+</table>
+<p>... and also has the following method:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.close()</code></td>
+<td>Calling this method calls <code>Page.close()</code> on each page, and also closes the file stream (except in cases when the stream is external, i.e., already opened and passed directly to <code>pdfplumber</code>).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="section-5">The <code>pdfplumber.Page</code> class</h3>
+<p>The <code>pdfplumber.Page</code> class is at the core of <code>pdfplumber</code>. Most things you'll do with <code>pdfplumber</code> will revolve around this class. It has these main properties:</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.page_number</code></td>
+<td>The sequential page number, starting with <code>1</code> for the first page, <code>2</code> for the second, and so on.</td>
+</tr>
+<tr>
+<td><code>.width</code></td>
+<td>The page's width.</td>
+</tr>
+<tr>
+<td><code>.height</code></td>
+<td>The page's height.</td>
+</tr>
+<tr>
+<td><code>.objects</code> / <code>.chars</code> / <code>.lines</code> / <code>.rects</code> / <code>.curves</code> / <code>.images</code></td>
+<td>Each of these properties is a list, and each list contains one dictionary for each such object embedded on the page. For more detail, see "Objects" below.</td>
+</tr>
+</tbody>
+</table>
+<p>... and these main methods:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.crop(bounding_box, relative=False, strict=True)</code></td>
+<td>Returns a version of the page cropped to the bounding box, which should be expressed as 4-tuple with the values <code>(x0, top, x1, bottom)</code>. Cropped pages retain objects that fall at least partly within the bounding box. If an object falls only partly within the box, its dimensions are sliced to fit the bounding box. If <code>relative=True</code>, the bounding box is calculated as an offset from the top-left of the page's bounding box, rather than an absolute positioning. (See Issue #245 for a visual example and explanation.) When <code>strict=True</code> (the default), the crop's bounding box must fall entirely within the page's bounding box.</td>
+</tr>
+<tr>
+<td><code>.within_bbox(bounding_box, relative=False, strict=True)</code></td>
+<td>Similar to <code>.crop</code>, but only retains objects that fall <em>entirely within</em> the bounding box.</td>
+</tr>
+<tr>
+<td><code>.outside_bbox(bounding_box, relative=False, strict=True)</code></td>
+<td>Similar to <code>.crop</code> and <code>.within_bbox</code>, but only retains objects that fall <em>entirely outside</em> the bounding box.</td>
+</tr>
+<tr>
+<td><code>.filter(test_function)</code></td>
+<td>Returns a version of the page with only the <code>.objects</code> for which <code>test_function(obj)</code> returns <code>True</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>... and also has the following method:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.close()</code></td>
+<td>By default, <code>Page</code> objects cache their layout and object information to avoid having to reprocess it. When parsing large PDFs, however, these cached properties can require a lot of memory. You can use this method to flush the cache and release the memory.</td>
+</tr>
+</tbody>
+</table>
+<p>Additional methods are described in the sections below:</p>
+<ul>
+<li>Visual debugging</li>
+<li>Extracting text</li>
+<li>Extracting tables</li>
+</ul>
+<h2 id="section-6">Extracting text</h2>
+<p><code>pdfplumber</code> can extract text from any given page (including cropped and derived pages). It can also attempt to preserve the layout of that text, as well as to identify the coordinates of words and search queries. <code>Page</code> objects can call the following text-extraction methods:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.extract_text(x_tolerance=3, x_tolerance_ratio=None, y_tolerance=3, layout=False, x_density=7.25, y_density=13, line_dir_render=None, char_dir_render=None, **kwargs)</code></td>
+<td>Collates all of the page's character objects into a single string.<ul><li><p>When <code>layout=False</code>: Adds spaces where the difference between the <code>x1</code> of one character and the <code>x0</code> of the next is greater than <code>x_tolerance</code>. (If <code>x_tolerance_ratio</code> is not <code>None</code>, the extractor uses a dynamic <code>x_tolerance</code> equal to <code>x_tolerance_ratio * previous_character["size"]</code>.) Adds newline characters where the difference between the <code>doctop</code> of one character and the <code>doctop</code> of the next is greater than <code>y_tolerance</code>.</p></li><li><p>When <code>layout=True</code> (<em>experimental feature</em>): Attempts to mimic the structural layout of the text on the page(s), using <code>x_density</code> and <code>y_density</code> to determine the minimum number of characters/newlines per "point," the PDF unit of measurement. Passing <code>line_dir_render="ttb"/"btt"/"ltr"/"rtl"</code> and/or <code>char_dir_render="ttb"/"btt"/"ltr"/"rtl"</code> will output the lines/characters in a different direction than the default. All remaining <code>**kwargs</code> are passed to <code>.extract_words(...)</code> (see below), the first step in calculating the layout.</p></li></ul></td>
+</tr>
+<tr>
+<td><code>.extract_text_simple(x_tolerance=3, y_tolerance=3)</code></td>
+<td>A slightly faster but less flexible version of <code>.extract_text(...)</code>, using a simpler logic.</td>
+</tr>
+<tr>
+<td><code>.extract_words(x_tolerance=3, x_tolerance_ratio=None, y_tolerance=3, keep_blank_chars=False, use_text_flow=False, line_dir="ttb", char_dir="ltr", line_dir_rotated="ttb", char_dir_rotated="ltr", extra_attrs=[], split_at_punctuation=False, expand_ligatures=True, return_chars=False)</code></td>
+<td>Returns a list of all word-looking things and their bounding boxes. Words are considered to be sequences of characters where (for "upright" characters) the difference between the <code>x1</code> of one character and the <code>x0</code> of the next is less than or equal to <code>x_tolerance</code> <em>and</em> where the <code>doctop</code> of one character and the <code>doctop</code> of the next is less than or equal to <code>y_tolerance</code>. (If <code>x_tolerance_ratio</code> is not <code>None</code>, the extractor uses a dynamic <code>x_tolerance</code> equal to <code>x_tolerance_ratio * previous_character["size"]</code>.) A similar approach is taken for non-upright characters, but instead measuring the vertical, rather than horizontal, distances between them. Changing <code>keep_blank_chars</code> to <code>True</code> will mean that blank characters are treated as part of a word, not as a space between words. Changing <code>use_text_flow</code> to <code>True</code> will use the PDF's underlying flow of characters as a guide for ordering and segmenting the words, rather than presorting the characters by x/y position. (This mimics how dragging a cursor highlights text in a PDF; as with that, the order does not always appear to be logical.) The arguments <code>line_dir</code> and <code>char_dir</code> tell this method the direction in which lines/characters are expected to be read; valid options are "ttb" (top-to-bottom), "btt" (bottom-to-top), "ltr" (left-to-right), and "rtl" (right-to-left). The <code>line_dir_rotated</code> and <code>char_dir_rotated</code> arguments are similar, but for text that has been rotated. Passing a list of <code>extra_attrs</code> (e.g., <code>["fontname", "size"]</code> will restrict each words to characters that share exactly the same value for each of those attributes, and the resulting word dicts will indicate those attributes. Setting <code>split_at_punctuation</code> to <code>True</code> will enforce breaking tokens at punctuations specified by <code>string.punctuation</code>; or you can specify the list of separating punctuation by pass a string, e.g., <code>split_at_punctuation='!"&amp;'()*+,.:;&lt;=&gt;?@[]^`{|}~'</code>. Unless you set <code>expand_ligatures=False</code>, ligatures such as <code>ﬁ</code> will be expanded into their constituent letters (e.g., <code>fi</code>). Passing <code>return_chars=True</code> will add, to each word dictionary, a list of its constituent characters, as a list in the <code>"chars"</code> field.</td>
+</tr>
+<tr>
+<td><code>.extract_text_lines(layout=False, strip=True, return_chars=True, **kwargs)</code></td>
+<td><em>Experimental feature</em> that returns a list of dictionaries representing the lines of text on the page. The <code>strip</code> parameter works analogously to Python's <code>str.strip()</code> method, and returns <code>text</code> attributes without their surrounding whitespace. (Only relevant when <code>layout = True</code>.) Setting <code>return_chars</code> to <code>False</code> will exclude the individual character objects from the returned text-line dicts. The remaining <code>**kwargs</code> are those you would pass to <code>.extract_text(layout=True, ...)</code>.</td>
+</tr>
+<tr>
+<td><code>.search(pattern, regex=True, case=True, main_group=0, return_groups=True, return_chars=True, layout=False, **kwargs)</code></td>
+<td><em>Experimental feature</em> that allows you to search a page's text, returning a list of all instances that match the query. For each instance, the response dictionary object contains the matching text, any regex group matches, the bounding box coordinates, and the char objects themselves. <code>pattern</code> can be a compiled regular expression, an uncompiled regular expression, or a non-regex string. If <code>regex</code> is <code>False</code>, the pattern is treated as a non-regex string. If <code>case</code> is <code>False</code>, the search is performed in a case-insensitive manner. Setting <code>main_group</code> restricts the results to a specific regex group within the <code>pattern</code> (default of <code>0</code> means the entire match). Setting <code>return_groups</code> and/or <code>return_chars</code> to <code>False</code> will exclude the lists of the matched regex groups and/or characters from being added (as <code>"groups"</code> and <code>"chars"</code> to the return dicts). The <code>layout</code> parameter operates as it does for <code>.extract_text(...)</code>. The remaining <code>**kwargs</code> are those you would pass to <code>.extract_text(layout=True, ...)</code>. <strong>Note</strong>: Zero-width and all-whitespace matches are discarded, because they (generally) have no explicit position on the page.</td>
+</tr>
+<tr>
+<td><code>.dedupe_chars(tolerance=1, extra_attrs=("fontname", "size"))</code></td>
+<td>Returns a version of the page with duplicate chars — those sharing the same text, positioning (within <code>tolerance</code> x/y), and <code>extra_attrs</code> as other characters — removed. (See Issue #71 to understand the motivation.)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="section-7">Extracting tables</h2>
+<p><code>pdfplumber</code>'s approach to table detection borrows heavily from Anssi Nurminen's master's thesis, and is inspired by Tabula. It works like this:</p>
+<ol>
+<li>For any given PDF page, find the lines that are (a) explicitly defined and/or (b) implied by the alignment of words on the page.</li>
+<li>Merge overlapping, or nearly-overlapping, lines.</li>
+<li>Find the intersections of all those lines.</li>
+<li>Find the most granular set of rectangles (i.e., cells) that use these intersections as their vertices.</li>
+<li>Group contiguous cells into tables.</li>
+</ol>
+<h3 id="section-8">Table-extraction methods</h3>
+<p><code>pdfplumber.Page</code> objects can call the following table methods:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.find_tables(table_settings={})</code></td>
+<td>Returns a list of <code>Table</code> objects. The <code>Table</code> object provides access to the <code>.cells</code>, <code>.rows</code>, <code>.columns</code>, and <code>.bbox</code> properties, as well as the <code>.extract(x_tolerance=3, y_tolerance=3)</code> method.</td>
+</tr>
+<tr>
+<td><code>.find_table(table_settings={})</code></td>
+<td>Similar to <code>.find_tables(...)</code>, but returns the <em>largest</em> table on the page, as a <code>Table</code> object. If multiple tables have the same size — as measured by the number of cells — this method returns the table closest to the top of the page.</td>
+</tr>
+<tr>
+<td><code>.extract_tables(table_settings={})</code></td>
+<td>Returns the text extracted from <em>all</em> tables found on the page, represented as a list of lists of lists, with the structure <code>table -&gt; row -&gt; cell</code>.</td>
+</tr>
+<tr>
+<td><code>.extract_table(table_settings={})</code></td>
+<td>Returns the text extracted from the <em>largest</em> table on the page (see <code>.find_table(...)</code> above), represented as a list of lists, with the structure <code>row -&gt; cell</code>.</td>
+</tr>
+<tr>
+<td><code>.debug_tablefinder(table_settings={})</code></td>
+<td>Returns an instance of the <code>TableFinder</code> class, with access to the <code>.edges</code>, <code>.intersections</code>, <code>.cells</code>, and <code>.tables</code> properties.</td>
+</tr>
+</tbody>
+</table>
+<p>For example:</p>
+<pre><code>pdf = pdfplumber.open("path/to/my.pdf")
+page = pdf.pages[0]
+page.extract_table()</code></pre>
+<p>Click here for a more detailed example.</p>
+<h3 id="section-9">Table-extraction settings</h3>
+<p>By default, <code>extract_tables</code> uses the page's vertical and horizontal lines (or rectangle edges) as cell-separators. But the method is highly customizable via the <code>table_settings</code> argument. The possible settings, and their defaults:</p>
+<pre><code>{
+    "vertical_strategy": "lines", 
+    "horizontal_strategy": "lines",
+    "explicit_vertical_lines": [],
+    "explicit_horizontal_lines": [],
+    "snap_tolerance": 3,
+    "snap_x_tolerance": 3,
+    "snap_y_tolerance": 3,
+    "join_tolerance": 3,
+    "join_x_tolerance": 3,
+    "join_y_tolerance": 3,
+    "edge_min_length": 3,
+    "edge_min_length_prefilter": 1,
+    "min_words_vertical": 3,
+    "min_words_horizontal": 1,
+    "intersection_tolerance": 3,
+    "intersection_x_tolerance": 3,
+    "intersection_y_tolerance": 3,
+    "text_tolerance": 3,
+    "text_x_tolerance": 3,
+    "text_y_tolerance": 3,
+    "text_*": …, # See below
+}</code></pre>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"vertical_strategy"</code></td>
+<td>Either <code>"lines"</code>, <code>"lines_strict"</code>, <code>"text"</code>, or <code>"explicit"</code>. See explanation below.</td>
+</tr>
+<tr>
+<td><code>"horizontal_strategy"</code></td>
+<td>Either <code>"lines"</code>, <code>"lines_strict"</code>, <code>"text"</code>, or <code>"explicit"</code>. See explanation below.</td>
+</tr>
+<tr>
+<td><code>"explicit_vertical_lines"</code></td>
+<td>A list of vertical lines that explicitly demarcate cells in the table. Can be used in combination with any of the strategies above. Items in the list should be either numbers — indicating the <code>x</code> coordinate of a line the full height of the page — or <code>line</code>/<code>rect</code>/<code>curve</code> objects.</td>
+</tr>
+<tr>
+<td><code>"explicit_horizontal_lines"</code></td>
+<td>A list of horizontal lines that explicitly demarcate cells in the table. Can be used in combination with any of the strategies above. Items in the list should be either numbers — indicating the <code>y</code> coordinate of a line the full height of the page — or <code>line</code>/<code>rect</code>/<code>curve</code> objects.</td>
+</tr>
+<tr>
+<td><code>"snap_tolerance"</code>, <code>"snap_x_tolerance"</code>, <code>"snap_y_tolerance"</code></td>
+<td>Parallel lines within <code>snap_tolerance</code> points will be "snapped" to the same horizontal or vertical position.</td>
+</tr>
+<tr>
+<td><code>"join_tolerance"</code>, <code>"join_x_tolerance"</code>, <code>"join_y_tolerance"</code></td>
+<td>Line segments on the same infinite line, and whose ends are within <code>join_tolerance</code> of one another, will be "joined" into a single line segment.</td>
+</tr>
+<tr>
+<td><code>"edge_min_length"</code></td>
+<td>Edges shorter than <code>edge_min_length</code> will be discarded before attempting to reconstruct the table.</td>
+</tr>
+<tr>
+<td><code>"edge_min_length_prefilter"</code></td>
+<td>Edges shorter than <code>edge_min_length_prefilter</code> will be discarded during initial edge filtering from the page. Lowering this value (e.g., to <code>0.5</code>) can help capture small dashed lines that might otherwise be filtered out.</td>
+</tr>
+<tr>
+<td><code>"min_words_vertical"</code></td>
+<td>When using <code>"vertical_strategy": "text"</code>, at least <code>min_words_vertical</code> words must share the same alignment.</td>
+</tr>
+<tr>
+<td><code>"min_words_horizontal"</code></td>
+<td>When using <code>"horizontal_strategy": "text"</code>, at least <code>min_words_horizontal</code> words must share the same alignment.</td>
+</tr>
+<tr>
+<td><code>"intersection_tolerance"</code>, <code>"intersection_x_tolerance"</code>, <code>"intersection_y_tolerance"</code></td>
+<td>When combining edges into cells, orthogonal edges must be within <code>intersection_tolerance</code> points to be considered intersecting.</td>
+</tr>
+<tr>
+<td><code>"text_*"</code></td>
+<td>All settings prefixed with <code>text_</code> are then used when extracting text from each discovered table. All possible arguments to <code>Page.extract_text(...)</code> are also valid here.</td>
+</tr>
+<tr>
+<td><code>"text_x_tolerance"</code>, <code>"text_y_tolerance"</code></td>
+<td>These <code>text_</code>-prefixed settings <em>also</em> apply to the table-identification algorithm when the <code>text</code> strategy is used. I.e., when that algorithm searches for words, it will expect the individual letters in each word to be no more than <code>text_x_tolerance</code>/<code>text_y_tolerance</code> points apart.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="section-10">Table-extraction strategies</h3>
+<p>Both <code>vertical_strategy</code> and <code>horizontal_strategy</code> accept the following options:</p>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"lines"</code></td>
+<td>Use the page's graphical lines — including the sides of rectangle objects — as the borders of potential table-cells.</td>
+</tr>
+<tr>
+<td><code>"lines_strict"</code></td>
+<td>Use the page's graphical lines — but <em>not</em> the sides of rectangle objects — as the borders of potential table-cells.</td>
+</tr>
+<tr>
+<td><code>"text"</code></td>
+<td>For <code>vertical_strategy</code>: Deduce the (imaginary) lines that connect the left, right, or center of words on the page, and use those lines as the borders of potential table-cells. For <code>horizontal_strategy</code>, the same but using the tops of words.</td>
+</tr>
+<tr>
+<td><code>"explicit"</code></td>
+<td>Only use the lines explicitly defined in <code>explicit_vertical_lines</code> / <code>explicit_horizontal_lines</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="section-11">Notes</h3>
+<ul>
+<li><p>Often it's helpful to crop a page — <code>Page.crop(bounding_box)</code> — before trying to extract the table.</p></li>
+<li><p>Table extraction for <code>pdfplumber</code> was radically redesigned for <code>v0.5.0</code>, and introduced breaking changes.</p></li>
+</ul>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/jsvine/pdfplumber/blob/af4c1b149d736e876197c345a6b0378d17b3d189/README.md">https://github.com/jsvine/pdfplumber/blob/af4c1b149d736e876197c345a6b0378d17b3d189/README.md</a></li></ul></footer></body></html>

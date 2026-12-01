@@ -1,0 +1,113 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>python-docx — documentation excerpts</title></head><body><article><h1>python-docx — documentation excerpts</h1><h2 id="section-1">Quickstart</h2>
+<p>Getting started with |docx| is easy. Let's walk through the basics.</p>
+<h2 id="section-2">Opening a document</h2>
+<p>First thing you'll need is a document to work on. The easiest way is this:</p>
+<pre><code>from docx import Document
+
+document = Document()</code></pre>
+<p>This opens up a blank document based on the default "template", pretty much what you get when you start a new document in Word using the built-in defaults. You can open and work on an existing Word document using |docx|, but we'll keep things simple for the moment.</p>
+<h2 id="section-3">Adding a paragraph</h2>
+<p>Paragraphs are fundamental in Word. They're used for body text, but also for headings and list items like bullets.</p>
+<p>Here's the simplest way to add one:</p>
+<pre><code>paragraph = document.add_paragraph('Lorem ipsum dolor sit amet.')</code></pre>
+<p>This method returns a reference to a paragraph, newly added paragraph at the end of the document. The new paragraph reference is assigned to <code>paragraph</code> in this case, but I'll be leaving that out in the following examples unless I have a need for it. In your code, often times you won't be doing anything with the item after you've added it, so there's not a lot of sense in keep a reference to it hanging around.</p>
+<p>It's also possible to use one paragraph as a "cursor" and insert a new paragraph directly above it:</p>
+<pre><code>prior_paragraph = paragraph.insert_paragraph_before('Lorem ipsum')</code></pre>
+<p>This allows a paragraph to be inserted in the middle of a document, something that's often important when modifying an existing document rather than generating one from scratch.</p>
+<h2 id="section-4">Adding a heading</h2>
+<p>In anything but the shortest document, body text is divided into sections, each of which starts with a heading. Here's how to add one:</p>
+<pre><code>document.add_heading('The REAL meaning of the universe')</code></pre>
+<p>By default, this adds a top-level heading, what appears in Word as 'Heading 1'. When you want a heading for a sub-section, just specify the level you want as an integer between 1 and 9:</p>
+<pre><code>document.add_heading('The role of dolphins', level=2)</code></pre>
+<p>If you specify a level of 0, a "Title" paragraph is added. This can be handy to start a relatively short document that doesn't have a separate title page.</p>
+<h2 id="section-5">Adding a page break</h2>
+<p>Every once in a while you want the text that comes next to go on a separate page, even if the one you're on isn't full. A "hard" page break gets this done:</p>
+<pre><code>document.add_page_break()</code></pre>
+<p>If you find yourself using this very often, it's probably a sign you could benefit by better understanding paragraph styles. One paragraph style property you can set is to break a page immediately before each paragraph having that style. So you might set your headings of a certain level to always start a new page. More on styles later. They turn out to be critically important for really getting the most out of Word.</p>
+<h2 id="section-6">Adding a table</h2>
+<p>One frequently encounters content that lends itself to tabular presentation, lined up in neat rows and columns. Word does a pretty good job at this. Here's how to add a table:</p>
+<pre><code>table = document.add_table(rows=2, cols=2)</code></pre>
+<p>Tables have several properties and methods you'll need in order to populate them. Accessing individual cells is probably a good place to start. As a baseline, you can always access a cell by its row and column indicies:</p>
+<pre><code>cell = table.cell(0, 1)</code></pre>
+<p>This gives you the right-hand cell in the top row of the table we just created. Note that row and column indicies are zero-based, just like in list access.</p>
+<p>Once you have a cell, you can put something in it:</p>
+<pre><code>cell.text = 'parrot, possibly dead'</code></pre>
+<p>Frequently it's easier to access a row of cells at a time, for example when populating a table of variable length from a data source. The <code>.rows</code> property of a table provides access to individual rows, each of which has a <code>.cells</code> property. The <code>.cells</code> property on both <code>Row</code> and <code>Column</code> supports indexed access, like a list:</p>
+<pre><code>row = table.rows[1]
+row.cells[0].text = 'Foo bar to you.'
+row.cells[1].text = 'And a hearty foo bar to you too sir!'</code></pre>
+<p>The <code>.rows</code> and <code>.columns</code> collections on a table are iterable, so you can use them directly in a <code>for</code> loop. Same with the <code>.cells</code> sequences on a row or column:</p>
+<pre><code>for row in table.rows:
+    for cell in row.cells:
+        print(cell.text)</code></pre>
+<p>If you want a count of the rows or columns in the table, just use <code>len()</code> on the sequence:</p>
+<pre><code>row_count = len(table.rows)
+col_count = len(table.columns)</code></pre>
+<p>You can also add rows to a table incrementally like so:</p>
+<pre><code>row = table.add_row()</code></pre>
+<p>This can be very handy for the variable length table scenario we mentioned above:</p>
+<pre><code># get table data -------------
+items = (
+    (7, '1024', 'Plush kittens'),
+    (3, '2042', 'Furbees'),
+    (1, '1288', 'French Poodle Collars, Deluxe'),
+)
+
+# add table ------------------
+table = document.add_table(1, 3)
+
+# populate header row --------
+heading_cells = table.rows[0].cells
+heading_cells[0].text = 'Qty'
+heading_cells[1].text = 'SKU'
+heading_cells[2].text = 'Description'
+
+# add a data row for each item
+for item in items:
+    cells = table.add_row().cells
+    cells[0].text = str(item.qty)
+    cells[1].text = item.sku
+    cells[2].text = item.desc</code></pre>
+<p>The same works for columns, although I've yet to see a use case for it.</p>
+<p>Word has a set of pre-formatted table styles you can pick from its table style gallery. You can apply one of those to the table like this:</p>
+<pre><code>table.style = 'LightShading-Accent1'</code></pre>
+<p>The style name is formed by removing all the spaces from the table style name. You can find the table style name by hovering your mouse over its thumbnail in Word's table style gallery.</p>
+<h2 id="section-7">Applying a paragraph style</h2>
+<p>If you don't know what a Word paragraph style is you should definitely check it out. Basically it allows you to apply a whole set of formatting options to a paragraph at once. It's a lot like CSS styles if you know what those are.</p>
+<p>You can apply a paragraph style right when you create a paragraph:</p>
+<pre><code>document.add_paragraph('Lorem ipsum dolor sit amet.', style='ListBullet')</code></pre>
+<p>This particular style causes the paragraph to appear as a bullet, a very handy thing. You can also apply a style afterward. These two lines are equivalent to the one above:</p>
+<pre><code>paragraph = document.add_paragraph('Lorem ipsum dolor sit amet.')
+paragraph.style = 'List Bullet'</code></pre>
+<p>The style is specified using its style name, 'List Bullet' in this example. Generally, the style name is exactly as it appears in the Word user interface (UI).</p>
+<h2 id="section-8">Applying bold and italic</h2>
+<p>In order to understand how bold and italic work, you need to understand a little about what goes on inside a paragraph. The short version is this:</p>
+<ol>
+<li>A paragraph holds all the <em>block-level</em> formatting, like indentation, line height, tabs, and so forth.</li>
+<li>Character-level formatting, such as bold and italic, are applied at the run level. All content within a paragraph must be within a run, but there can be more than one. So a paragraph with a bold word in the middle would need three runs, a normal one, a bold one containing the word, and another normal one for the text after.</li>
+</ol>
+<p>When you add a paragraph by providing text to the <code>.add_paragraph()</code> method, it gets put into a single run. You can add more using the <code>.add_run()</code> method on the paragraph:</p>
+<pre><code>paragraph = document.add_paragraph('Lorem ipsum ')
+paragraph.add_run('dolor sit amet.')</code></pre>
+<p>This produces a paragraph that looks just like one created from a single string. It's not apparent where paragraph text is broken into runs unless you look at the XML. Note the trailing space at the end of the first string. You need to be explicit about where spaces appear at the beginning and end of a run. They're not automatically inserted between runs. Expect to be caught by that one a few times :).</p>
+<p>|Run| objects have both a <code>.bold</code> and <code>.italic</code> property that allows you to set their value for a run:</p>
+<pre><code>paragraph = document.add_paragraph('Lorem ipsum ')
+run = paragraph.add_run('dolor')
+run.bold = True
+paragraph.add_run(' sit amet.')</code></pre>
+<p>which produces text that looks like this: 'Lorem ipsum <strong>dolor</strong> sit amet.'</p>
+<p>Note that you can set bold or italic right on the result of <code>.add_run()</code> if you don't need it for anything else:</p>
+<pre><code>paragraph.add_run('dolor').bold = True
+
+# is equivalent to:
+
+run = paragraph.add_run('dolor')
+run.bold = True
+
+# except you don't have a reference to `run` afterward</code></pre>
+<p>It's not necessary to provide text to the <code>.add_paragraph()</code> method. This can make your code simpler if you're building the paragraph up from runs anyway:</p>
+<pre><code>paragraph = document.add_paragraph()
+paragraph.add_run('Lorem ipsum ')
+paragraph.add_run('dolor').bold = True
+paragraph.add_run(' sit amet.')</code></pre>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/python-openxml/python-docx/blob/e45454602b53e8e572b179ccf1c91093ec9f4ed7/docs/user/quickstart.rst">https://github.com/python-openxml/python-docx/blob/e45454602b53e8e572b179ccf1c91093ec9f4ed7/docs/user/quickstart.rst</a></li></ul></footer></body></html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Peewee — documentation excerpts</title></head><body><article><h1>Peewee — documentation excerpts</h1><h2 id="section-1">Quickstart</h2>
+<p>This guide walks through defining a schema, writing rows, and reading them back.</p>
+<p>Tip</p>
+<p>Follow along in an interactive Python session.</p>
+<h2 id="section-2">Model Definition</h2>
+<p>A Peewee application starts with a <code>Database</code> object and one or more <code>Model</code> classes. The database object manages connections. Model classes map to tables.</p>
+<pre><code>import datetime
+from peewee import *
+
+# An in-memory SQLite database. Or use PostgresqlDatabase or MySQLDatabase.
+db = SqliteDatabase(':memory:')
+
+class BaseModel(Model):
+    class Meta:
+        database = db
+
+class User(BaseModel):
+    username = TextField(unique=True)
+
+class Tweet(BaseModel):
+    user = ForeignKeyField(User, backref='tweets')
+    content = TextField()
+    timestamp = DateTimeField(
+        default=datetime.datetime.now,
+        index=True)</code></pre>
+<ul>
+<li><code>BaseModel</code> exists only to carry the <code>database</code> setting. Every subclass inherits it automatically.</li>
+<li>Peewee adds an auto-incrementing integer <code>id</code> primary key to any model that does not declare its own.</li>
+<li><code>ForeignKeyField</code> links <code>Tweet</code> to <code>User</code>. The <code>backref='tweets'</code> parameter means every <code>User</code> instance gains a <code>tweets</code> attribute.</li>
+</ul>
+<h2 id="section-3">Create the Tables</h2>
+<pre><code>db.connect()
+db.create_tables([User, Tweet])</code></pre>
+<p><code>~Database.create_tables</code> generates <code>CREATE TABLE</code> statements for each model. By default <code>create_table()</code> specifies <code>safe=True</code>, which uses <code>CREATE TABLE IF NOT EXISTS</code>, making it safe to call on every startup.</p>
+<p>Alternately, schema changes can be handled using the <code>migration runner &lt;migration-runner&gt;</code>.</p>
+<h2 id="section-4">Writing Data</h2>
+<p>Create a row with <code>~Model.create</code> (one step) or instantiate a model and call <code>~Model.save</code> (two steps):</p>
+<pre><code># One-step creation - returns the saved instance.
+charlie = User.create(username='charlie')
+huey = User.create(username='huey')
+
+# Two-step creation.
+t = Tweet(user=charlie, content='Hello, world!')
+t.save()
+
+Tweet.create(user=charlie, content='My second tweet.')
+Tweet.create(user=huey, content='meow')</code></pre>
+<p>To update an existing row, modify attributes and call <code>save()</code> again:</p>
+<pre><code>charlie.username = 'charlie_admin'
+charlie.save()</code></pre>
+<p>To delete a row:</p>
+<pre><code>stale_tweet = Tweet.get(Tweet.content == 'My second tweet.')
+stale_tweet.delete_instance()</code></pre>
+<h2 id="section-5">Reading Data</h2>
+<p>Retrieve a single row with <code>~Model.get</code>. It raises <code>DoesNotExist</code> if no match is found:</p>
+<pre><code>user = User.get(User.username == 'charlie_admin')
+print(user.id, user.username)</code></pre>
+<p>Retrieve multiple rows with <code>~Model.select</code>. The result is a lazy query. Rows are fetched only when you iterate:</p>
+<pre><code>for tweet in Tweet.select():
+    print(tweet.content)</code></pre>
+<p>Filter with <code>~Query.where</code>:</p>
+<pre><code>for tweet in Tweet.select().where(Tweet.user == charlie):
+    print(tweet.content)
+
+for tweet in Tweet.select().where(Tweet.timestamp.year == 2026):
+    print(tweet.content)</code></pre>
+<p>Sort with <code>~Query.order_by</code>:</p>
+<pre><code>for tweet in Tweet.select().order_by(Tweet.timestamp.desc()):
+    print(tweet.timestamp, tweet.content)</code></pre>
+<p>Join to combine data from related tables in a single query:</p>
+<pre><code># Select each tweet with its author in one query.
+query = (Tweet
+         .select(Tweet, User)
+         .join(User)
+         .order_by(Tweet.timestamp.desc()))
+
+for tweet in query:
+    print(tweet.user.username, '-&gt;', tweet.content)</code></pre>
+<h2 id="section-6">Simple Aggregates</h2>
+<p>How many tweets are in the database:</p>
+<pre><code>Tweet.select().count()</code></pre>
+<p>When the most-recent tweet was added:</p>
+<pre><code>Tweet.select(fn.MAX(Tweet.timestamp)).scalar()</code></pre>
+<h2 id="section-7">Close the Connection</h2>
+<pre><code>db.close()</code></pre>
+<p>In a web application you would open the connection when a request arrives and close it when the response is sent. See <code>framework-integration</code> for framework-specific patterns.</p>
+<h2 id="section-8">Working with Existing Databases</h2>
+<p>If you have an existing database, peewee can generate models using <code>pwiz</code>. For example to generate models for a Postgres database named <code>blog</code>:</p>
+<pre><code>python -m pwiz -e postgresql blog &gt; blog_models.py</code></pre>
+<h2 id="section-9">What Next</h2>
+<ul>
+<li><code>database</code> - connection options, multiple backends, run-time configuration, connection pooling.</li>
+<li><code>models</code> - field types, field parameters, model Meta options, indexes, primary keys.</li>
+<li><code>relationships</code> - how foreign keys work at runtime, joins, the N+1 problem, many-to-many relationships.</li>
+<li><code>querying</code> - the full SELECT API: filtering, sorting, aggregates, window functions, CTEs.</li>
+<li><code>writing</code> - INSERT, UPDATE, DELETE, bulk operations, upsert.</li>
+<li><code>transactions</code> - atomic blocks, nesting, savepoints.</li>
+</ul>
+<p>For a complete worked example building a small web application, see <code>example</code>.</p>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/coleifer/peewee/blob/8b49200208d50cbf4baebc317549efc1a70e0673/docs/peewee/quickstart.rst">https://github.com/coleifer/peewee/blob/8b49200208d50cbf4baebc317549efc1a70e0673/docs/peewee/quickstart.rst</a></li></ul></footer></body></html>

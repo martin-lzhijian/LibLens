@@ -1,0 +1,106 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SQLAlchemy — documentation excerpts</title></head><body><article><h1>SQLAlchemy — documentation excerpts</h1><h2 id="section-1">Overview</h2>
+<p>The SQLAlchemy SQL Toolkit and Object Relational Mapper is a comprehensive set of tools for working with databases and Python. It has several distinct areas of functionality which can be used individually or combined together. Its major components are illustrated below, with component dependencies organized into layers:</p>
+<p>Above, the two most significant front-facing portions of SQLAlchemy are the <strong>Object Relational Mapper (ORM)</strong> and the <strong>Core</strong>.</p>
+<p>Core contains the breadth of SQLAlchemy's SQL and database integration and description services, the most prominent part of this being the <strong>SQL Expression Language</strong>.</p>
+<p>The SQL Expression Language is a toolkit on its own, independent of the ORM package, which provides a system of constructing SQL expressions represented by composable objects, which can then be "executed" against a target database within the scope of a specific transaction, returning a result set. Inserts, updates and deletes (i.e. <code>DML</code>) are achieved by passing SQL expression objects representing these statements along with dictionaries that represent parameters to be used with each statement.</p>
+<p>The ORM builds upon Core to provide a means of working with a domain object model mapped to a database schema. When using the ORM, SQL statements are constructed in mostly the same way as when using Core, however the task of DML, which here refers to the persistence of business objects in a database, is automated using a pattern called <code>unit of work</code>, which translates changes in state against mutable objects into INSERT, UPDATE and DELETE constructs which are then invoked in terms of those objects. SELECT statements are also augmented by ORM-specific automations and object-centric querying capabilities.</p>
+<p>Whereas working with Core and the SQL Expression language presents a schema-centric view of the database, along with a programming paradigm that is oriented around immutability, the ORM builds on top of this a domain-centric view of the database with a programming paradigm that is more explicitly object-oriented and reliant upon mutability. Since a relational database is itself a mutable service, the difference is that Core/SQL Expression language is command oriented whereas the ORM is state oriented.</p>
+<h2 id="section-2">Using SELECT Statements</h2>
+<p>For both Core and ORM, the <code>_sql.select</code> function generates a <code>_sql.Select</code> construct which is used for all SELECT queries. Passed to methods like <code>_engine.Connection.execute</code> in Core and <code>_orm.Session.execute</code> in ORM, a SELECT statement is emitted in the current transaction and the result rows available via the returned <code>_engine.Result</code> object.</p>
+<p><strong>ORM Readers</strong> - the content here applies equally well to both Core and ORM use and basic ORM variant use cases are mentioned here. However there are a lot more ORM-specific features available as well; these are documented at <code>queryguide_toplevel</code>.</p>
+<h2 id="section-3">The select() SQL Expression Construct</h2>
+<p>The <code>_sql.select</code> construct builds up a statement in the same way as that of <code>_sql.insert</code>, using a <code>generative</code> approach where each method builds more state onto the object. Like the other SQL constructs, it can be stringified in place:</p>
+<pre><code>&gt;&gt;&gt; from sqlalchemy import select
+&gt;&gt;&gt; stmt = select(user_table).where(user_table.c.name == "spongebob")
+&gt;&gt;&gt; print(stmt)
+{printsql}SELECT user_account.id, user_account.name, user_account.fullname
+FROM user_account
+WHERE user_account.name = :name_1</code></pre>
+<p>Also in the same manner as all other statement-level SQL constructs, to actually run the statement we pass it to an execution method. Since a SELECT statement returns rows we can always iterate the result object to get <code>_engine.Row</code> objects back:</p>
+<pre><code>&gt;&gt;&gt; with engine.connect() as conn:
+...     for row in conn.execute(stmt):
+...         print(row)
+{execsql}BEGIN (implicit)
+SELECT user_account.id, user_account.name, user_account.fullname
+FROM user_account
+WHERE user_account.name = ?
+[...] ('spongebob',){stop}
+(1, 'spongebob', 'Spongebob Squarepants')
+{execsql}ROLLBACK{stop}</code></pre>
+<p>When using the ORM, particularly with a <code>_sql.select</code> construct that's composed against ORM entities, we will want to execute it using the <code>_orm.Session.execute</code> method on the <code>_orm.Session</code>; using this approach, we continue to get <code>_engine.Row</code> objects from the result, however these rows are now capable of including complete entities, such as instances of the <code>User</code> class, as individual elements within each row:</p>
+<pre><code>&gt;&gt;&gt; stmt = select(User).where(User.name == "spongebob")
+&gt;&gt;&gt; with Session(engine) as session:
+...     for row in session.execute(stmt):
+...         print(row)
+{execsql}BEGIN (implicit)
+SELECT user_account.id, user_account.name, user_account.fullname
+FROM user_account
+WHERE user_account.name = ?
+[...] ('spongebob',){stop}
+(User(id=1, name='spongebob', fullname='Spongebob Squarepants'),)
+{execsql}ROLLBACK{stop}</code></pre>
+<p><strong>select() from a Table vs. ORM class</strong></p>
+<p>While the SQL generated in these examples looks the same whether we invoke <code>select(user_table)</code> or <code>select(User)</code>, in the more general case they do not necessarily render the same thing, as an ORM-mapped class may be mapped to other kinds of "selectables" besides tables. The <code>select()</code> that's against an ORM entity also indicates that ORM-mapped instances should be returned in a result, which is not the case when SELECTing from a <code>_schema.Table</code> object.</p>
+<p>The following sections will discuss the SELECT construct in more detail.</p>
+<h2 id="section-4">Setting the COLUMNS and FROM clause</h2>
+<p>The <code>_sql.select</code> function accepts positional elements representing any number of <code>_schema.Column</code> and/or <code>_schema.Table</code> expressions, as well as a wide range of compatible objects, which are resolved into a list of SQL expressions to be SELECTed from that will be returned as columns in the result set. These elements also serve in simpler cases to create the FROM clause, which is inferred from the columns and table-like expressions passed:</p>
+<pre><code>&gt;&gt;&gt; print(select(user_table))
+{printsql}SELECT user_account.id, user_account.name, user_account.fullname
+FROM user_account</code></pre>
+<p>To SELECT from individual columns using a Core approach, <code>_schema.Column</code> objects are accessed from the <code>_schema.Table.c</code> accessor and can be sent directly; the FROM clause will be inferred as the set of all <code>_schema.Table</code> and other <code>_sql.FromClause</code> objects that are represented by those columns:</p>
+<pre><code>&gt;&gt;&gt; print(select(user_table.c.name, user_table.c.fullname))
+{printsql}SELECT user_account.name, user_account.fullname
+FROM user_account</code></pre>
+<p>Alternatively, when using the <code>.FromClause.c</code> collection of any <code>.FromClause</code> such as <code>.Table</code>, multiple columns may be specified for a <code>_sql.select</code> by using a tuple of string names:</p>
+<pre><code>&gt;&gt;&gt; print(select(user_table.c["name", "fullname"]))
+{printsql}SELECT user_account.name, user_account.fullname
+FROM user_account</code></pre>
+<p>2.0 Added tuple-accessor capability to the <code>.FromClause.c</code> collection</p>
+<h2 id="section-5">Selecting ORM Entities and Columns</h2>
+<p>ORM entities, such our <code>User</code> class as well as the column-mapped attributes upon it such as <code>User.name</code>, also participate in the SQL Expression Language system representing tables and columns. Below illustrates an example of SELECTing from the <code>User</code> entity, which ultimately renders in the same way as if we had used <code>user_table</code> directly:</p>
+<pre><code>&gt;&gt;&gt; print(select(User))
+{printsql}SELECT user_account.id, user_account.name, user_account.fullname
+FROM user_account</code></pre>
+<p>When executing a statement like the above using the ORM <code>_orm.Session.execute</code> method, there is an important difference when we select from a full entity such as <code>User</code>, as opposed to <code>user_table</code>, which is that the <strong>entity itself is returned as a single element within each row</strong>. That is, when we fetch rows from the above statement, as there is only the <code>User</code> entity in the list of things to fetch, we get back <code>_engine.Row</code> objects that have only one element, which contain instances of the <code>User</code> class:</p>
+<pre><code>&gt;&gt;&gt; row = session.execute(select(User)).first()
+{execsql}BEGIN...
+SELECT user_account.id, user_account.name, user_account.fullname
+FROM user_account
+[...] (){stop}
+&gt;&gt;&gt; row
+(User(id=1, name='spongebob', fullname='Spongebob Squarepants'),)</code></pre>
+<p>The above <code>_engine.Row</code> has just one element, representing the <code>User</code> entity:</p>
+<pre><code>&gt;&gt;&gt; row[0]
+User(id=1, name='spongebob', fullname='Spongebob Squarepants')</code></pre>
+<p>A highly recommended convenience method of achieving the same result as above is to use the <code>_orm.Session.scalars</code> method to execute the statement directly; this method will return a <code>_result.ScalarResult</code> object that delivers the first "column" of each row at once, in this case, instances of the <code>User</code> class:</p>
+<pre><code>&gt;&gt;&gt; user = session.scalars(select(User)).first()
+{execsql}SELECT user_account.id, user_account.name, user_account.fullname
+FROM user_account
+[...] (){stop}
+&gt;&gt;&gt; user
+User(id=1, name='spongebob', fullname='Spongebob Squarepants')</code></pre>
+<p>Alternatively, we can select individual columns of an ORM entity as distinct elements within result rows, by using the class-bound attributes; when these are passed to a construct such as <code>_sql.select</code>, they are resolved into the <code>_schema.Column</code> or other SQL expression represented by each attribute:</p>
+<pre><code>&gt;&gt;&gt; print(select(User.name, User.fullname))
+{printsql}SELECT user_account.name, user_account.fullname
+FROM user_account</code></pre>
+<p>When we invoke <em>this</em> statement using <code>_orm.Session.execute</code>, we now receive rows that have individual elements per value, each corresponding to a separate column or other SQL expression:</p>
+<pre><code>&gt;&gt;&gt; row = session.execute(select(User.name, User.fullname)).first()
+{execsql}SELECT user_account.name, user_account.fullname
+FROM user_account
+[...] (){stop}
+&gt;&gt;&gt; row
+('spongebob', 'Spongebob Squarepants')</code></pre>
+<p>The approaches can also be mixed, as below where we SELECT the <code>name</code> attribute of the <code>User</code> entity as the first element of the row, and combine it with full <code>Address</code> entities in the second element:</p>
+<pre><code>&gt;&gt;&gt; session.execute(
+...     select(User.name, Address).where(User.id == Address.user_id).order_by(Address.id)
+... ).all()
+{execsql}SELECT user_account.name, address.id, address.email_address, address.user_id
+FROM user_account, address
+WHERE user_account.id = address.user_id ORDER BY address.id
+[...] (){stop}
+[('spongebob', Address(id=1, email_address='spongebob@sqlalchemy.org')),
+('sandy', Address(id=2, email_address='sandy@sqlalchemy.org')),
+('sandy', Address(id=3, email_address='sandy@squirrelpower.org'))]</code></pre>
+<p>Approaches towards selecting ORM entities and columns as well as common methods for converting rows are discussed further at <code>orm_queryguide_select_columns</code>.</p>
+<p><code>orm_queryguide_select_columns</code> - in the <code>queryguide_toplevel</code></p>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/sqlalchemy/sqlalchemy/blob/a754bdfeb83e5eff76a496a9368e37bb0b749850/doc/build/intro.rst">https://github.com/sqlalchemy/sqlalchemy/blob/a754bdfeb83e5eff76a496a9368e37bb0b749850/doc/build/intro.rst</a></li><li><a href="https://github.com/sqlalchemy/sqlalchemy/blob/a754bdfeb83e5eff76a496a9368e37bb0b749850/doc/build/tutorial/data_select.rst">https://github.com/sqlalchemy/sqlalchemy/blob/a754bdfeb83e5eff76a496a9368e37bb0b749850/doc/build/tutorial/data_select.rst</a></li></ul></footer></body></html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Kedro — documentation excerpts</title></head><body><article><h1>Kedro — documentation excerpts</h1><h2 id="section-1">Next steps: spaceflights tutorial</h2>
+<p>In this tutorial, we construct nodes and pipelines for a price-prediction model to illustrate the steps of a typical Kedro workflow.</p>
+<p>The tutorial takes about <strong>30 minutes</strong> to complete. You will work in the terminal and by inspecting project files in an IDE or text editor. There is no Jupyter notebook for the project.</p>
+<p><em>It is 2160, and the space tourism industry is booming. Globally, thousands of space shuttle companies take tourists to the Moon and back. You have been able to source data that lists the amenities offered in each space shuttle, customer reviews, and company information.</em></p>
+<p><em><strong>Project</strong></em>: <em>You want to construct a model that predicts the price for each trip to the Moon and the corresponding return flight.</em></p>
+<h2 id="section-2">Tutorial steps</h2>
+<ul>
+<li>Tutorial Template</li>
+<li>Set Up Data</li>
+<li>Create a Pipeline</li>
+<li>Add Another Pipeline</li>
+<li>Test a Project</li>
+<li>Package a Project</li>
+<li>Spaceflights Tutorial FAQs</li>
+</ul>
+<p>Photo by Ivan Diaz on Unsplash</p>
+<h2 id="section-3">Terminology</h2>
+<p>We explain any Kedro-specific terminology as we introduce it, and further information can be found in the glossary. Some additional terminology may not be familiar to some readers, such as the concepts below.</p>
+<h3 id="section-4">Project root directory</h3>
+<p>Also known as the "root directory," this is the parent folder for the entire project. It is the top-level folder that contains all other files and directories associated with the project.</p>
+<h3 id="section-5">Dependencies</h3>
+<p>These are Python packages or libraries that an individual project depends upon to complete a task. For example, the Spaceflights tutorial project depends on the scikit-learn library.</p>
+<h3 id="section-6">Standard development workflow</h3>
+<p>When you build a Kedro project, you will typically follow a standard development workflow:</p>
+<ol>
+<li><p><strong>Set up the project template</strong></p>
+<ul>
+<li>Create a new project and install project dependencies.</li>
+<li>Configure credentials and any other sensitive/personal content, and logging.</li>
+</ul></li>
+<li><p><strong>Set up the data</strong></p>
+<ul>
+<li>Add data to the <code>data</code> folder.</li>
+<li>Reference all datasets for the project.</li>
+</ul></li>
+<li><p><strong>Create the pipeline</strong></p>
+<ul>
+<li>Construct nodes to make up the pipeline.</li>
+<li>Choose how to run the pipeline: sequentially or in parallel.</li>
+</ul></li>
+<li><p><strong>Package the project</strong></p>
+<ul>
+<li>Build the project documentation.</li>
+<li>Package the project for distribution.</li>
+</ul></li>
+</ol>
+<h2 id="section-7">Nodes</h2>
+<p>In this section, we introduce the concept of a node, for which the relevant API documentation is [node][kedro.pipeline.node].</p>
+<p>Nodes are the building blocks of pipelines, and represent tasks. Pipelines are used to combine nodes to build workflows, which range from basic machine learning workflows to end-to-end (E2E) production workflows.</p>
+<p>You must first import libraries from Kedro and other standard tools to run the code snippets below.</p>
+<pre><code>from kedro.pipeline import *
+from kedro.io import *
+from kedro.runner import *
+
+import pickle
+import os</code></pre>
+<h2 id="section-8">How to create a node</h2>
+<p>A node is created by specifying a function, input variable names and output variable names. Let's consider a function that adds two numbers:</p>
+<pre><code>def add(x, y):
+    return x + y</code></pre>
+<p>The function has two inputs (<code>x</code> and <code>y</code>) and a single output (the sum of the inputs).</p>
+<p>Here is how a node is created with this function:</p>
+<pre><code>adder_node = Node(func=add, inputs=["a", "b"], outputs="sum")
+adder_node</code></pre>
+<p>Here is the output:</p>
+<pre><code>Out[1]: Node(add, ['a', 'b'], 'sum', None)</code></pre>
+<p>You can also add labels to nodes, which will be used to describe them in logs:</p>
+<pre><code>adder_node = Node(func=add, inputs=["a", "b"], outputs="sum")
+print(str(adder_node))
+
+adder_node = Node(func=add, inputs=["a", "b"], outputs="sum", name="adding_a_and_b")
+print(str(adder_node))</code></pre>
+<p>This gives the following output:</p>
+<pre><code>add([a,b]) -&gt; [sum]
+adding_a_and_b: add([a,b]) -&gt; [sum]</code></pre>
+<p>Let's break down the node definition:</p>
+<ul>
+<li><code>add</code> is the Python function that will execute when the node runs</li>
+<li><code>['a', 'b']</code> specify the input variable names</li>
+<li><code>sum</code> specifies the return variable name. The value returned by <code>add</code> will be bound in this variable</li>
+<li><code>name</code> is an optional label for the node, which can be used to provide description of the business logic it provides</li>
+</ul>
+<h3 id="section-9">Node definition syntax</h3>
+<p>A syntax describes function inputs and outputs. This syntax allows different Python functions to be reused in nodes, and supports dependency resolution in pipelines.</p>
+<h3 id="section-10">Syntax for input variables</h3>
+<table>
+<thead>
+<tr>
+<th>Input syntax</th>
+<th>Meaning</th>
+<th>Example function parameters</th>
+<th>How function is called when node runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>None</code></td>
+<td>No input</td>
+<td><code>def f()</code></td>
+<td><code>f()</code></td>
+</tr>
+<tr>
+<td><code>'a'</code></td>
+<td>Single input</td>
+<td><code>def f(arg1)</code></td>
+<td><code>f(a)</code></td>
+</tr>
+<tr>
+<td><code>['a', 'b']</code></td>
+<td>Multiple inputs</td>
+<td><code>def f(arg1, arg2)</code></td>
+<td><code>f(a, b)</code></td>
+</tr>
+<tr>
+<td><code>['a', 'b', 'c']</code></td>
+<td>Variable inputs</td>
+<td><code>def f(arg1, *args)</code>.</td>
+<td><code>f(arg1, arg2, arg3)</code></td>
+</tr>
+<tr>
+<td><code>dict(arg1='x', arg2='y')</code></td>
+<td>Keyword inputs</td>
+<td><code>def f(arg1, arg2)</code></td>
+<td><code>f(arg1=x, arg2=y)</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="section-11">Syntax for output variables</h3>
+<table>
+<thead>
+<tr>
+<th>Output syntax</th>
+<th>Meaning</th>
+<th>Example return statement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>None</code></td>
+<td>No output</td>
+<td>Does not return</td>
+</tr>
+<tr>
+<td><code>'a'</code></td>
+<td>Single output</td>
+<td><code>return a</code></td>
+</tr>
+<tr>
+<td><code>['a', 'b']</code></td>
+<td>List output</td>
+<td><code>return [a, b]</code></td>
+</tr>
+<tr>
+<td><code>dict(key1='a', key2='b')</code></td>
+<td>Dictionary output</td>
+<td><code>return dict(key1=a, key2=b)</code></td>
+</tr>
+</tbody>
+</table>
+<p>Any combinations of the above are possible, except nodes of the form <code>Node(f, None, None)</code> (at least a single input or output must be provided).</p>
+<h2 id="section-12"><code>*args</code> node functions</h2>
+<p>It is common to have functions that take an arbitrary number of inputs, like a function that combines multiple dataframes. You can use the <code>*args</code> argument in the node function, while declaring the names of the datasets in the node's inputs.</p>
+<h2 id="section-13"><code>**kwargs</code>-only node functions</h2>
+<p>Sometimes, when creating reporting nodes for instance, you need to know the names of the datasets that your node receives, but you might not have this information in advance. This can be solved by defining a function that takes <code>**kwargs</code>:</p>
+<pre><code>def reporting(**kwargs):
+    result = []
+    for name, data in kwargs.items():
+        res = example_report(name, data)
+        result.append(res)
+    return combined_report(result)</code></pre>
+<p>Then, when it comes to constructing the <code>Node</code>, pass a dictionary to the node inputs:</p>
+<pre><code>from kedro.pipeline import Node
+
+
+uk_reporting_node = Node(
+    reporting,
+    inputs={"uk_input1": "uk_input1", "uk_input2": "uk_input2", ...},
+    outputs="uk",
+)
+
+ge_reporting_node = Node(
+    reporting,
+    inputs={"ge_input1": "ge_input1", "ge_input2": "ge_input2", ...},
+    outputs="ge",
+)</code></pre>
+<p>You can also make use of a helper function that creates the mapping for you, so you can reuse it across your codebase.</p>
+<pre><code> from kedro.pipeline import Node
+
+
++mapping = lambda x: {k: k for k in x}
++
+ uk_reporting_node = Node(
+     reporting,
+-    inputs={"uk_input1": "uk_input1", "uk_input2": "uk_input2", ...},
++    inputs=mapping(["uk_input1", "uk_input2", ...]),
+     outputs="uk",
+ )
+
+ ge_reporting_node = Node(
+     reporting,
+-    inputs={"ge_input1": "ge_input1", "ge_input2": "ge_input2", ...},
++    inputs=mapping(["ge_input1", "ge_input2", ...]),
+     outputs="ge",
+ )</code></pre>
+<h2 id="section-14">How to tag a node</h2>
+<p>Tags might be useful to run part of a pipeline without changing the code. For instance, <code>kedro run --tags=ds</code> runs nodes that have a <code>ds</code> tag attached.</p>
+<p>To tag a node, you can specify the <code>tags</code> argument:</p>
+<pre><code>Node(func=add, inputs=["a", "b"], outputs="sum", name="adding_a_and_b", tags="node_tag")</code></pre>
+<p>Moreover, you can tag all nodes in a <code>Pipeline</code>. If the pipeline definition contains the <code>tags=</code> argument, Kedro will attach the corresponding tag to every node within that pipeline.</p>
+<p>To run a pipeline using a tag:</p>
+<pre><code>kedro run --tags=pipeline_tag</code></pre>
+<p>This runs the nodes found within the pipeline tagged with <code>pipeline_tag</code>.</p>
+<p>!!! note</p>
+<pre><code>Node or tag names must contain letters, digits, hyphens, underscores, and periods. Other symbols are not permitted.</code></pre>
+<h2 id="section-15">How to run a node</h2>
+<p>To run a node, you must instantiate its inputs. In this case, the node expects two inputs:</p>
+<pre><code>adder_node.run(dict(a=2, b=3))</code></pre>
+<p>The output is as follows:</p>
+<pre><code>Out[2]: {'sum': 5}</code></pre>
+<p>!!! note</p>
+<pre><code>You can also call a node as a regular Python function: `adder_node(dict(a=2, b=3))`. This will call `adder_node.run(dict(a=2, b=3))` behind the scenes.</code></pre>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/kedro-org/kedro/blob/2b7bc36e2e57d3f23f1f152a45194e4b2b46a65d/docs/tutorials/spaceflights_tutorial.md">https://github.com/kedro-org/kedro/blob/2b7bc36e2e57d3f23f1f152a45194e4b2b46a65d/docs/tutorials/spaceflights_tutorial.md</a></li><li><a href="https://github.com/kedro-org/kedro/blob/2b7bc36e2e57d3f23f1f152a45194e4b2b46a65d/docs/build/nodes.md">https://github.com/kedro-org/kedro/blob/2b7bc36e2e57d3f23f1f152a45194e4b2b46a65d/docs/build/nodes.md</a></li></ul></footer></body></html>

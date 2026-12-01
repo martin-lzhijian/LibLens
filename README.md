@@ -4,7 +4,29 @@ LibLens searches Python library documentation by task and returns ranked librari
 
 Each collaborator can search local snapshot bundles without a shared cloud database.
 
-## Start from a fresh checkout
+## Run the frozen 30-library grader demo
+
+The [December 1 grader ZIP](https://github.com/martin-lzhijian/LibLens/releases/download/grader-corpus-2026-12-01/liblens-grader-30-2026-12-01.zip) contains the frozen passages, local evidence pages, passage vectors, and pinned BGE model and tokenizer. All three search modes run offline after the one-time application install. This demo has its own snapshot selection. Use the matching original selection for the held-out evaluation.
+
+**ZIP SHA-256**
+
+`d524eeb3bb6f01807da455f6fb4d47c93a3edf1cb90533a3d26264bb93a834ab`
+
+From a clean repository checkout, use Python 3.12 and uv. Download the ZIP from the link above or use the commands below with GitHub CLI. For a private repository, sign in to GitHub with an account that has read access.
+
+```sh
+uv sync --python 3.12 --locked --extra semantic
+mkdir -p data/grader
+gh release download grader-corpus-2026-12-01 --repo martin-lzhijian/LibLens \
+  --pattern liblens-grader-30-2026-12-01.zip --dir data/grader
+(cd data/grader && shasum -a 256 -c ../../evaluation/grader-2026-12-01/release.sha256)
+unzip -q data/grader/liblens-grader-30-2026-12-01.zip -d data/grader
+.venv/bin/python data/grader/liblens-grader-30/run_grader.py
+```
+
+Open [the local application](http://127.0.0.1:8000/) and search for `extract tables from PDF pages`. Switch between BM25, semantic, and hybrid, then open a passage to inspect the bundled evidence. Keep port 8765 free for the evidence server. Press Ctrl+C to stop the demo. The [grader instructions](evaluation/grader-2026-12-01/README.md), [rebuild guide](evaluation/grader-2026-12-01/REBUILD.md), and [offline test results](evaluation/grader-2026-12-01/verification.json) document this edition.
+
+## Capture or load another corpus
 
 These instructions are for macOS or Linux, using a terminal from the repository root. Use [uv](https://docs.astral.sh/uv/) and Python 3.12 for the three search modes. The locked PyTorch release has no Python 3.15 wheel for Apple Silicon. The first setup requires network access for dependencies, Chromium if you crawl, and the model. Docker and PostgreSQL are optional for the local bundle workflow below.
 
@@ -31,7 +53,7 @@ cp /path/to/shared/selection-30.json evaluation/shared-selection.json
 export LIBLENS_SELECTION=evaluation/shared-selection.json
 ```
 
-The checked-in `evaluation/selection-30.json` identifies one existing selection, but the associated bundles in `data/` are not committed and no shared download is currently configured. Check documentation reuse terms before sharing. A new crawl generally produces different snapshot IDs, so copying the same frozen bundles is necessary to reproduce an existing evaluation.
+The checked-in `evaluation/selection-30.json` identifies one existing selection, but its original bundles require a separate handoff. The published grader ZIP uses a different selection. Check documentation reuse terms before sharing. A new crawl generally produces different snapshot IDs, so copying the same frozen bundles is necessary to reproduce an existing evaluation.
 
 **B. Capture a new local corpus.** Install Chromium, then capture the 30 proposed libraries. The collector writes a new selection only when every capture succeeds:
 

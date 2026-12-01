@@ -1,0 +1,123 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Luigi — documentation excerpts</title></head><body><article><h1>Luigi — documentation excerpts</h1><h2 id="section-1">Mypy plugin</h2>
+<p>Mypy plugin provides type checking for <code>luigi.Task</code> using Mypy.</p>
+<p>Require Python 3.8 or later.</p>
+<h2 id="section-2">How to use</h2>
+<p>Configure Mypy to use this plugin by adding the following to your <code>mypy.ini</code> file:</p>
+<pre><code>[mypy]
+plugins = luigi.mypy</code></pre>
+<p>or by adding the following to your <code>pyproject.toml</code> file:</p>
+<pre><code>[tool.mypy]
+plugins = ["luigi.mypy"]</code></pre>
+<p>Then, run Mypy as usual.</p>
+<h2 id="section-3">Examples</h2>
+<p>For example the following code linted by Mypy:</p>
+<pre><code>import luigi
+
+
+class MyTask(luigi.Task):
+    foo: int = luigi.IntParameter()
+    bar: str = luigi.Parameter()
+
+MyTask(foo=1, bar='2')   # OK
+MyTask(foo='1', bar='2')  # Error: Argument 1 to "Foo" has incompatible type "str"; expected "int"</code></pre>
+<h2 id="section-4">Tasks</h2>
+<p>Tasks are where the execution takes place. Tasks depend on each other and output targets.</p>
+<p>An outline of how a task can look like:</p>
+<h2 id="section-5">Task.requires</h2>
+<p>The <code>~luigi.task.Task.requires</code> method is used to specify dependencies on other Task object, which might even be of the same class. For instance, an example implementation could be</p>
+<pre><code>def requires(self):
+    return OtherTask(self.date), DailyReport(self.date - datetime.timedelta(1))</code></pre>
+<p>In this case, the DailyReport task depends on two inputs created earlier, one of which is the same class. requires can return other Tasks in any way wrapped up within dicts/lists/tuples/etc.</p>
+<h2 id="section-6">Requiring another Task</h2>
+<p>Note that <code>~luigi.task.Task.requires</code> can <em>not</em> return a <code>~luigi.target.Target</code> object. If you have a simple Target object that is created externally you can wrap it in a Task class like this:</p>
+<pre><code>class LogFiles(luigi.ExternalTask):
+    def output(self):
+        return luigi.contrib.hdfs.HdfsTarget('/log')</code></pre>
+<p>This also makes it easier to add parameters:</p>
+<pre><code>class LogFiles(luigi.ExternalTask):
+    date = luigi.DateParameter()
+    def output(self):
+        return luigi.contrib.hdfs.HdfsTarget(self.date.strftime('/log/%Y-%m-%d'))</code></pre>
+<h2 id="section-7">Task.output</h2>
+<p>The <code>~luigi.task.Task.output</code> method returns one or more <code>~luigi.target.Target</code> objects. Similarly to requires, you can return them wrapped up in any way that's convenient for you. However we recommend that any <code>~luigi.task.Task</code> only return one single <code>~luigi.target.Target</code> in output. If multiple outputs are returned, atomicity will be lost unless the <code>~luigi.task.Task</code> itself can ensure that each <code>~luigi.target.Target</code> is atomically created. (If atomicity is not of concern, then it is safe to return multiple <code>~luigi.target.Target</code> objects.)</p>
+<pre><code>class DailyReport(luigi.Task):
+    date = luigi.DateParameter()
+    def output(self):
+        return luigi.contrib.hdfs.HdfsTarget(self.date.strftime('/reports/%Y-%m-%d'))
+    # ...</code></pre>
+<h2 id="section-8">Task.run</h2>
+<p>The <code>~luigi.task.Task.run</code> method now contains the actual code that is run. When you are using Task.requires and Task.run Luigi breaks down everything into two stages. First it figures out all dependencies between tasks, then it runs everything. The <code>~luigi.task.Task.input</code> method is an internal helper method that just replaces all Task objects in requires with their corresponding output. An example:</p>
+<pre><code>class GenerateWords(luigi.Task):
+
+    def output(self):
+        return luigi.LocalTarget('words.txt')
+
+    def run(self):
+
+        # write a dummy list of words to output file
+        words = [
+                'apple',
+                'banana',
+                'grapefruit'
+                ]
+
+        with self.output().open('w') as f:
+            for word in words:
+                f.write('{word}\n'.format(word=word))
+
+
+class CountLetters(luigi.Task):
+
+    def requires(self):
+        return GenerateWords()
+
+    def output(self):
+        return luigi.LocalTarget('letter_counts.txt')
+
+    def run(self):
+
+        # read in file as list
+        with self.input().open('r') as infile:
+            words = infile.read().splitlines()
+
+        # write each word to output file with its corresponding letter count
+        with self.output().open('w') as outfile:
+            for word in words:
+                outfile.write(
+                        '{word} | {letter_count}\n'.format(
+                            word=word,
+                            letter_count=len(word)
+                            )
+                        )</code></pre>
+<p>It's useful to note that if you're writing to a binary file, Luigi automatically strips the <code>'b'</code> flag due to how atomic writes/reads work. In order to write a binary file, such as a pickle file, you should instead use <code>format=Nop</code> when calling LocalTarget. Following the above example:</p>
+<pre><code>from luigi.format import Nop
+
+class GenerateWords(luigi.Task):
+
+    def output(self):
+        return luigi.LocalTarget('words.pckl', format=Nop)
+
+    def run(self):
+        import pickle
+
+        # write a dummy list of words to output file
+        words = [
+                'apple',
+                'banana',
+                'grapefruit'
+                ]
+
+        with self.output().open('w') as f:
+            pickle.dump(words, f)</code></pre>
+<p>It is your responsibility to ensure that after running <code>~luigi.task.Task.run</code>, the task is complete, i.e. <code>~luigi.task.Task.complete</code> returns <code>True</code>. Unless you have overridden <code>~luigi.task.Task.complete</code>, <code>~luigi.task.Task.run</code> should generate all the targets defined as outputs. Luigi verifies that you adhere to the contract before running downstream dependencies, and reports <code>Unfulfilled dependencies at run time</code> if a violation is detected.</p>
+<h2 id="section-9">Dynamic dependencies</h2>
+<p>Sometimes you might not know exactly what other tasks to depend on until runtime. In that case, Luigi provides a mechanism to specify dynamic dependencies. If you yield another <code>~luigi.task.Task</code> in the Task.run method, the current task will be suspended and the other task will be run. You can also yield a list of tasks.</p>
+<pre><code>class MyTask(luigi.Task):
+    def run(self):
+        other_target = yield OtherTask()
+
+        # dynamic dependencies resolve into targets
+        f = other_target.open('r')</code></pre>
+<p>This mechanism is an alternative to Task.requires in case you are not able to build up the full dependency graph before running the task. It does come with some constraints: the Task.run method will resume from scratch each time a new task is yielded. In other words, you should make sure your Task.run method is idempotent. (This is good practice for all Tasks in Luigi, but especially so for tasks with dynamic dependencies). As this might entail redundant calls to tasks' <code>~luigi.task.Task.complete</code> methods, you should consider setting the "cache_task_completion" option in the <code>worker-config</code>. To further control how dynamic task requirements are handled internally by worker nodes, there is also the option to wrap dependent tasks by <code>~luigi.task.DynamicRequirements</code>.</p>
+<p>For an example of a workflow using dynamic dependencies, see examples/dynamic_requirements.py.</p>
+</article><footer><p>Selected project documentation, edited for offline reading. Formatting and excerpt selection by LibLens.</p><p>Upstream sources</p><ul><li><a href="https://github.com/spotify/luigi/blob/b61d78e7787a9c4bd707dd0a8b05c873a47b7c67/doc/mypy.rst">https://github.com/spotify/luigi/blob/b61d78e7787a9c4bd707dd0a8b05c873a47b7c67/doc/mypy.rst</a></li><li><a href="https://github.com/spotify/luigi/blob/b61d78e7787a9c4bd707dd0a8b05c873a47b7c67/doc/tasks.rst">https://github.com/spotify/luigi/blob/b61d78e7787a9c4bd707dd0a8b05c873a47b7c67/doc/tasks.rst</a></li></ul></footer></body></html>

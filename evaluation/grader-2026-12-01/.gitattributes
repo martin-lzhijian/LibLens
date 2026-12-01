@@ -1,0 +1,5 @@
+# Preserve publisher notices and hash-pinned capture bytes verbatim.
+pages/** -text -whitespace
+artifacts/** -text -whitespace
+notices/** -text -whitespace
+originals/** -text
