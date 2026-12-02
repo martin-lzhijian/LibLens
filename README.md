@@ -14,13 +14,13 @@ The [December 1 grader ZIP](https://github.com/martin-lzhijian/LibLens/releases/
 
 `d524eeb3bb6f01807da455f6fb4d47c93a3edf1cb90533a3d26264bb93a834ab`
 
-From a clean repository checkout, use Python 3.12 and uv. Download the ZIP from the link above or use the commands below with GitHub CLI. For a private repository, sign in to GitHub with an account that has read access.
+From a clean repository checkout, use Python 3.12, uv, and curl. The commands below download the public grader ZIP without requiring GitHub CLI.
 
 ```sh
 uv sync --python 3.12 --locked --extra semantic
 mkdir -p data/grader
-gh release download grader-corpus-2026-12-01 --repo martin-lzhijian/LibLens \
-  --pattern liblens-grader-30-2026-12-01.zip --dir data/grader
+curl -fL -o data/grader/liblens-grader-30-2026-12-01.zip \
+  https://github.com/martin-lzhijian/LibLens/releases/download/grader-corpus-2026-12-01/liblens-grader-30-2026-12-01.zip
 (cd data/grader && shasum -a 256 -c ../../evaluation/grader-2026-12-01/release.sha256)
 unzip -q data/grader/liblens-grader-30-2026-12-01.zip -d data/grader
 .venv/bin/python data/grader/liblens-grader-30/run_grader.py
